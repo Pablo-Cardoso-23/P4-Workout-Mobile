@@ -236,6 +236,17 @@ def init_db() -> None:
                 )
             )
 
+        colunas_exercicios = {
+            str(row[1])
+            for row in session.execute(
+                text("PRAGMA table_info(exercicios)")
+            ).all()
+        }
+        if "nota_fixa" not in colunas_exercicios:
+            session.execute(
+                text("ALTER TABLE exercicios ADD COLUMN nota_fixa TEXT")
+            )
+
         # Limpeza segura de eventual erro de digitação 'Desenvolvimento com Haleres'
         ex_errado = session.scalar(
             select(Exercicio).where(Exercicio.nome == "Desenvolvimento com Haleres")

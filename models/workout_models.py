@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database import Base
@@ -14,6 +14,7 @@ class Exercicio(Base):
     nome: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
     grupo_muscular: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     equipamento: Mapped[str] = mapped_column(String(50), nullable=False)
+    nota_fixa: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
 
     ficha_itens: Mapped[list["FichaExercicio"]] = relationship(
         "FichaExercicio",
