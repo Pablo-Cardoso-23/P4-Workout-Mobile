@@ -8,6 +8,7 @@ import flet as ft
 
 from models.workout_models import Ficha
 from services.workout_service import (
+    atualizar_nota_exercicio,
     excluir_sessao,
     finalizar_sessao,
     iniciar_sessao,
@@ -18,6 +19,7 @@ from services.workout_service import (
     obter_ultima_execucao_exercicio,
     registrar_serie,
     registrar_treino_muscular_manual,
+    verificar_recorde_serie,
 )
 from core.theme import (
     build_card_shadow,
@@ -807,9 +809,22 @@ def build_train_view(page: ft.Page) -> ft.Control:
             else ft.Icons.CHECK_CIRCLE_OUTLINE_ROUNDED,
             icon_color=pal.primary if ja_concluida else pal.text_muted,
             icon_size=20,
-            width=36,
-            height=36,
+            width=34,
+            height=34,
             tooltip="Registrar Série",
+        )
+
+        badge_pr = ft.Container(
+            visible=False,
+            bgcolor=pal.warning,
+            border_radius=5,
+            padding=ft.Padding.symmetric(horizontal=5, vertical=2),
+            content=ft.Text(
+                "PR",
+                size=10,
+                weight=ft.FontWeight.BOLD,
+                color=pal.on_primary,
+            ),
         )
 
         linha_container = ft.Container(
@@ -852,7 +867,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 notificar("Verifique os valores numéricos de carga e reps.", erro=True)
                 return
 
-            registrar_serie(
+            serie_salva = registrar_serie(
                 sessao_id=sessao_ativa_id,
                 exercicio_id=exercicio_id,
                 numero_serie=numero_serie,
@@ -861,6 +876,30 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 rir=rir_val,
                 tipo_serie=tipo_atual,
             )
+            info_pr = verificar_recorde_serie(
+                exercicio_id=exercicio_id,
+                carga_kg=carga_val,
+                reps=reps_val,
+                serie_atual_id=serie_salva.id,
+            )
+            eh_pr_carga = bool(info_pr.get("eh_pr_carga"))
+            eh_pr_1rm = bool(info_pr.get("eh_pr_1rm"))
+            if eh_pr_carga or eh_pr_1rm:
+                badge_pr.bgcolor = pal.warning if eh_pr_carga else pal.primary
+                badge_pr.visible = True
+                page.show_dialog(
+                    ft.SnackBar(
+                        bgcolor=pal.card,
+                        content=ft.Text(
+                            f"Novo Recorde: {carga_val:g} kg (1RM est. {info_pr['um_rm_atual']:.1f} kg)",
+                            color=pal.text,
+                            weight=ft.FontWeight.BOLD,
+                        ),
+                    )
+                )
+            else:
+                badge_pr.visible = False
+
             series_concluidas.add(chave_serie)
             btn_check.icon = ft.Icons.CHECK_CIRCLE_ROUNDED
             btn_check.icon_color = pal.primary
@@ -892,7 +931,11 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 tf_carga,
                 tf_reps,
                 tf_rir,
-                btn_check,
+                ft.Row(
+                    spacing=2,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[badge_pr, btn_check],
+                ),
             ],
         )
         return linha_container
@@ -1019,6 +1062,109 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     )
                 )
 
+            def _criar_controles_nota_exercicio(ex_obj: Any) -> tuple[ft.IconButton, ft.Container]:
+                nota_inicial = (getattr(ex_obj, "nota_fixa", None) or "").strip()
+                txt_nota = ft.Text(
+                    nota_inicial,
+                    size=12,
+                    color=pal.text_muted,
+                    max_lines=3,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                )
+                banner = ft.Container(
+                    visible=bool(nota_inicial),
+                    bgcolor=pal.surface,
+                    border=ft.Border.all(1, pal.border),
+                    border_radius=8,
+                    padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                    content=ft.Row(
+                        spacing=6,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.STICKY_NOTE_2_OUTLINED,
+                                size=14,
+                                color=pal.primary,
+                            ),
+                            ft.Container(expand=True, content=txt_nota),
+                        ],
+                    ),
+                )
+                btn_nota = ft.IconButton(
+                    icon=ft.Icons.STICKY_NOTE_2_OUTLINED,
+                    icon_size=18,
+                    width=32,
+                    height=32,
+                    icon_color=pal.primary if nota_inicial else pal.text_muted,
+                    tooltip="Nota fixa do exercício",
+                )
+
+                def _abrir_dialogo_nota(_: Any = None) -> None:
+                    tf_nota = ft.TextField(
+                        value=(getattr(ex_obj, "nota_fixa", None) or ""),
+                        hint_text="Ex: Banco no furo 3, pegada neutra...",
+                        multiline=True,
+                        min_lines=2,
+                        max_lines=4,
+                        border=build_input_border(pal),
+                        color=pal.text,
+                        text_size=13,
+                    )
+
+                    def _salvar_nota(_: Any = None) -> None:
+                        novo_texto = (tf_nota.value or "").strip()
+                        atualizar_nota_exercicio(ex_obj.id, novo_texto)
+                        ex_obj.nota_fixa = novo_texto if novo_texto else None
+                        txt_nota.value = novo_texto
+                        banner.visible = bool(novo_texto)
+                        btn_nota.icon_color = (
+                            pal.primary if novo_texto else pal.text_muted
+                        )
+                        try:
+                            page.pop_dialog()
+                        except Exception:
+                            pass
+                        page.update()
+
+                    dlg_nota = ft.AlertDialog(
+                        bgcolor=pal.card,
+                        shape=ft.RoundedRectangleBorder(
+                            radius=14,
+                            side=ft.BorderSide(width=1, color=pal.primary_border),
+                        ),
+                        title=ft.Text(
+                            f"Nota Fixa - {ex_obj.nome}",
+                            size=15,
+                            weight=ft.FontWeight.BOLD,
+                            color=pal.text,
+                        ),
+                        content=ft.Container(
+                            width=320,
+                            content=tf_nota,
+                        ),
+                        actions=[
+                            ft.TextButton(
+                                content="Cancelar",
+                                on_click=lambda _: page.pop_dialog(),
+                            ),
+                            ft.Button(
+                                content="Salvar",
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
+                                on_click=_salvar_nota,
+                            ),
+                        ],
+                    )
+                    page.show_dialog(dlg_nota)
+
+                btn_nota.on_click = _abrir_dialogo_nota
+                banner.on_click = _abrir_dialogo_nota
+                return btn_nota, banner
+
+            btn_nota_ex, banner_nota_ex = _criar_controles_nota_exercicio(
+                item.exercicio
+            )
+
             blocos_exercicios.append(
                 ft.Container(
                     bgcolor=pal.card,
@@ -1031,6 +1177,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         controls=[
                             ft.Row(
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                spacing=4,
                                 controls=[
                                     ft.Column(
                                         spacing=2,
@@ -1049,6 +1197,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                             ),
                                         ],
                                     ),
+                                    btn_nota_ex,
                                     ft.Container(
                                         bgcolor=pal.primary_surface,
                                         padding=ft.Padding.symmetric(
@@ -1064,6 +1213,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                     ),
                                 ],
                             ),
+                            banner_nota_ex,
                             ft.Divider(height=1, color=pal.border),
                             ft.Column(spacing=6, controls=linhas_series),
                         ],

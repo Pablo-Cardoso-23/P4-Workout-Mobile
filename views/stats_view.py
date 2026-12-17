@@ -9,6 +9,7 @@ from services.analytics_service import (
     obter_historico_biometria,
     obter_metricas_gerais,
     obter_volume_por_grupo_muscular,
+    obter_volume_semanal_por_musculo,
     registrar_biometria,
 )
 from core.theme import (
@@ -664,6 +665,96 @@ def build_stats_view(page: ft.Page) -> ft.Control:
             else f"{biometria['altura_cm']:.0f} cm altura"
         )
 
+        volume_semanal = obter_volume_semanal_por_musculo(dias=7)
+        blocos_volume_semanal: list[ft.Control] = []
+        if not volume_semanal:
+            blocos_volume_semanal.append(
+                ft.Container(
+                    bgcolor=pal.surface,
+                    border=ft.Border.all(1, pal.border),
+                    border_radius=10,
+                    padding=14,
+                    content=ft.Text(
+                        "Nenhuma serie valida registrada nos ultimos 7 dias. Series de trabalho (W) e falha (F) concluidas aparecerao aqui.",
+                        size=12,
+                        color=pal.text_muted,
+                    ),
+                )
+            )
+        else:
+            for item_vol in volume_semanal:
+                grupo_nome = str(item_vol["grupo_muscular"])
+                series_val = int(item_vol["series_validas"])
+                vol_kg = float(item_vol["volume_kg"])
+                status_vol = str(item_vol["faixa_status"])
+
+                if status_vol == "Ideal":
+                    cor_status = pal.success
+                    bg_chip = "#1F22C55E"
+                elif status_vol == "Alto":
+                    cor_status = pal.warning
+                    bg_chip = "#1FF59E0B"
+                else:
+                    cor_status = pal.text_muted
+                    bg_chip = pal.surface
+
+                vol_fmt = f"{vol_kg:,.0f}".replace(",", ".")
+                blocos_volume_semanal.append(
+                    ft.Column(
+                        spacing=5,
+                        controls=[
+                            ft.Row(
+                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                spacing=8,
+                                controls=[
+                                    ft.Text(
+                                        grupo_nome,
+                                        size=13,
+                                        weight=ft.FontWeight.W_600,
+                                        color=pal.text,
+                                        expand=True,
+                                        max_lines=1,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                    ),
+                                    ft.Text(
+                                        f"{series_val} séries",
+                                        size=12,
+                                        weight=ft.FontWeight.BOLD,
+                                        color=pal.text,
+                                    ),
+                                    ft.Container(
+                                        bgcolor=bg_chip,
+                                        border=ft.Border.all(1, cor_status),
+                                        border_radius=6,
+                                        padding=ft.Padding.symmetric(
+                                            horizontal=7, vertical=2
+                                        ),
+                                        content=ft.Text(
+                                            status_vol,
+                                            size=10,
+                                            weight=ft.FontWeight.BOLD,
+                                            color=cor_status,
+                                        ),
+                                    ),
+                                ],
+                            ),
+                            ft.ProgressBar(
+                                value=min(series_val / 20.0, 1.0),
+                                color=cor_status,
+                                bgcolor=pal.surface,
+                                bar_height=10,
+                                border_radius=ft.BorderRadius.all(10),
+                            ),
+                            ft.Text(
+                                f"Volume: {vol_fmt} kg",
+                                size=11,
+                                color=pal.text_muted,
+                            ),
+                        ],
+                    )
+                )
+
         volumes_grupo = obter_volume_por_grupo_muscular(dias=30)
         maior_volume_grupo = max(volumes_grupo.values(), default=0.0)
 
@@ -1033,6 +1124,39 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                             ],
                         ),
                         _construir_grafico_linha_evolucao(historico_ex, pal),
+                    ],
+                ),
+            ),
+            ft.Container(
+                bgcolor=pal.card,
+                border=ft.Border.all(1, pal.border),
+                shadow=build_card_shadow(pal),
+                border_radius=14,
+                padding=16,
+                content=ft.Column(
+                    spacing=12,
+                    controls=[
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            spacing=8,
+                            controls=[
+                                ft.Text(
+                                    "Volume Semanal por Grupo Muscular (7 dias)",
+                                    size=13,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=pal.text,
+                                    expand=True,
+                                ),
+                                ft.Text(
+                                    "Meta: 10-20 séries",
+                                    size=11,
+                                    color=pal.primary,
+                                    weight=ft.FontWeight.W_500,
+                                ),
+                            ],
+                        ),
+                        *blocos_volume_semanal,
                     ],
                 ),
             ),
