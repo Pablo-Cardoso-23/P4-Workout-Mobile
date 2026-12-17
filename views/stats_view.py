@@ -11,39 +11,32 @@ from services.analytics_service import (
     obter_volume_por_grupo_muscular,
     registrar_biometria,
 )
-from views.routines_view import (
-    CARD_BG,
-    DANGER_RED,
-    DARK_BG,
-    GRUPOS_MUSCULARES,
-    ORCELA_BLUE,
-    ORCELA_BORDER_GLOW,
-    ORCELA_BORDER_HIGHLIGHT,
-    ORCELA_DARK_SURFACE,
-    PURE_WHITE,
-    SURFACE_BORDER,
-    TEXT_MUTED,
-    construir_borda_input,
-    construir_logo_p4,
-    construir_sombra_orcela,
+from core.theme import (
+    AppPalette,
+    build_card_shadow,
+    build_input_border,
+    build_logo_p4,
+    get_palette,
 )
+from views.routines_view import GRUPOS_MUSCULARES
 
 
 def _construir_grafico_linha_evolucao(
     historico: list[dict[str, Any]],
+    pal: AppPalette,
 ) -> ft.Control:
     """Renderiza o gráfico de linha de evolução de Carga e 1RM (Epley) em alta definição."""
     if not historico:
         return ft.Container(
-            bgcolor=DARK_BG,
-            border=ft.Border.all(1, SURFACE_BORDER),
+            bgcolor=pal.surface,
+            border=ft.Border.all(1, pal.border),
             border_radius=10,
             padding=20,
             alignment=ft.Alignment.CENTER,
             content=ft.Text(
                 "Sem sessões finalizadas para este exercício ainda.\nRegistre séries de trabalho (W) ou falha (F) para ver a curva de evolução.",
                 size=12,
-                color=TEXT_MUTED,
+                color=pal.text_muted,
                 text_align=ft.TextAlign.CENTER,
             ),
         )
@@ -65,7 +58,7 @@ def _construir_grafico_linha_evolucao(
     area_h = altura - (2 * pad_y)
 
     shapes: list[cv.Shape] = []
-    paint_grid = ft.Paint(color=SURFACE_BORDER, stroke_width=1)
+    paint_grid = ft.Paint(color=pal.border, stroke_width=1)
 
     for i in range(3):
         y_grid = pad_y + (area_h * i / 2.0)
@@ -101,8 +94,8 @@ def _construir_grafico_linha_evolucao(
         y_carga = (pad_y + area_h) - (ratio_carga * area_h)
         coords_carga.append((x, y_carga))
 
-    paint_linha_1rm = ft.Paint(color=ORCELA_BLUE, stroke_width=3)
-    paint_linha_carga = ft.Paint(color=PURE_WHITE, stroke_width=1.5)
+    paint_linha_1rm = ft.Paint(color=pal.primary, stroke_width=3)
+    paint_linha_carga = ft.Paint(color=pal.text, stroke_width=1.5)
 
     for i in range(len(coords_1rm) - 1):
         x1, y1 = coords_1rm[i]
@@ -115,21 +108,21 @@ def _construir_grafico_linha_evolucao(
             cv.Line(x1=cx1, y1=cy1, x2=cx2, y2=cy2, paint=paint_linha_carga)
         )
 
-    paint_ponto_ext = ft.Paint(color=ORCELA_BLUE)
-    paint_ponto_int = ft.Paint(color=PURE_WHITE)
+    paint_ponto_ext = ft.Paint(color=pal.primary)
+    paint_ponto_int = ft.Paint(color=pal.text)
 
     for x, y in coords_1rm:
         shapes.append(cv.Circle(x=x, y=y, radius=5, paint=paint_ponto_ext))
         shapes.append(cv.Circle(x=x, y=y, radius=2.5, paint=paint_ponto_int))
 
     labels_datas = [
-        ft.Text(str(p["data"]), size=10, color=TEXT_MUTED)
+        ft.Text(str(p["data"]), size=10, color=pal.text_muted)
         for p in pontos_recentes
     ]
 
     return ft.Container(
-        bgcolor=DARK_BG,
-        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+        bgcolor=pal.surface,
+        border=ft.Border.all(1, pal.border),
         border_radius=10,
         padding=12,
         content=ft.Column(
@@ -141,13 +134,13 @@ def _construir_grafico_linha_evolucao(
                         ft.Text(
                             f"Topo: {max(valores_1rm):.1f} kg (1RM)",
                             size=11,
-                            color=ORCELA_BLUE,
+                            color=pal.primary,
                             weight=ft.FontWeight.BOLD,
                         ),
                         ft.Text(
                             f"Base: {min(valores_carga):.1f} kg",
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         ),
                     ],
                 ),
@@ -165,18 +158,19 @@ def _construir_grafico_linha_evolucao(
 
 def _construir_grafico_linha_peso(
     historico_peso: list[dict[str, Any]],
+    pal: AppPalette,
 ) -> ft.Control:
     """Renderiza a curva de evolução do peso corporal em Azul Orcela e Branco."""
     if not historico_peso:
         return ft.Container(
-            bgcolor=DARK_BG,
-            border=ft.Border.all(1, SURFACE_BORDER),
+            bgcolor=pal.surface,
+            border=ft.Border.all(1, pal.border),
             border_radius=10,
             padding=14,
             content=ft.Text(
                 "Sem registros de pesagem.",
                 size=12,
-                color=TEXT_MUTED,
+                color=pal.text_muted,
             ),
         )
 
@@ -195,7 +189,7 @@ def _construir_grafico_linha_peso(
     area_h = altura - (2 * pad_y)
 
     shapes: list[cv.Shape] = []
-    paint_grid = ft.Paint(color=SURFACE_BORDER, stroke_width=1)
+    paint_grid = ft.Paint(color=pal.border, stroke_width=1)
     for i in range(3):
         yg = pad_y + (area_h * i / 2.0)
         shapes.append(
@@ -214,26 +208,26 @@ def _construir_grafico_linha_peso(
         y = (pad_y + area_h) - (ratio * area_h)
         coords.append((x, y))
 
-    paint_linha = ft.Paint(color=ORCELA_BLUE, stroke_width=3)
+    paint_linha = ft.Paint(color=pal.primary, stroke_width=3)
     for i in range(len(coords) - 1):
         x1, y1 = coords[i]
         x2, y2 = coords[i + 1]
         shapes.append(cv.Line(x1=x1, y1=y1, x2=x2, y2=y2, paint=paint_linha))
 
-    paint_ext = ft.Paint(color=ORCELA_BLUE)
-    paint_int = ft.Paint(color=PURE_WHITE)
+    paint_ext = ft.Paint(color=pal.primary)
+    paint_int = ft.Paint(color=pal.text)
     for x, y in coords:
         shapes.append(cv.Circle(x=x, y=y, radius=5, paint=paint_ext))
         shapes.append(cv.Circle(x=x, y=y, radius=2.5, paint=paint_int))
 
     labels = [
-        ft.Text(f"{p['data']} ({p['peso_kg']:g}kg)", size=10, color=TEXT_MUTED)
+        ft.Text(f"{p['data']} ({p['peso_kg']:g}kg)", size=10, color=pal.text_muted)
         for p in pontos
     ]
 
     return ft.Container(
-        bgcolor=DARK_BG,
-        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+        bgcolor=pal.surface,
+        border=ft.Border.all(1, pal.border),
         border_radius=10,
         padding=12,
         content=ft.Column(
@@ -245,13 +239,13 @@ def _construir_grafico_linha_peso(
                         ft.Text(
                             "Curva de Peso Corporal",
                             size=11,
-                            color=ORCELA_BLUE,
+                            color=pal.primary,
                             weight=ft.FontWeight.BOLD,
                         ),
                         ft.Text(
                             f"Faixa: {min(pesos):.1f} - {max(pesos):.1f} kg",
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         ),
                     ],
                 ),
@@ -269,6 +263,7 @@ def _construir_grafico_linha_peso(
 
 def build_stats_view(page: ft.Page) -> ft.Control:
     """Constrói a view modular da aba Evolução com KPIs, Biometria, Curva 1RM e Volume."""
+    pal = get_palette(page)
     exercicio_selecionado_id: int | None = None
     form_biometria_visivel: bool = False
 
@@ -283,10 +278,10 @@ def build_stats_view(page: ft.Page) -> ft.Control:
             ft.SnackBar(
                 content=ft.Text(
                     mensagem,
-                    color=PURE_WHITE,
+                    color=pal.on_primary,
                     weight=ft.FontWeight.BOLD,
                 ),
-                bgcolor=DANGER_RED if erro else ORCELA_BLUE,
+                bgcolor=pal.danger if erro else pal.primary,
             )
         )
 
@@ -294,7 +289,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
         "Selecionar Exercício...",
         size=13,
         weight=ft.FontWeight.BOLD,
-        color=PURE_WHITE,
+        color=pal.text,
         expand=True,
         max_lines=1,
         overflow=ft.TextOverflow.ELLIPSIS,
@@ -302,7 +297,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
     txt_ex_analise_sub = ft.Text(
         "Toque para buscar no catálogo",
         size=11,
-        color=ORCELA_BLUE,
+        color=pal.primary,
     )
 
     def abrir_modal_analise_exercicio(_: Any = None) -> None:
@@ -336,14 +331,14 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                     selecionado = ex.id == exercicio_selecionado_id
                     itens_lv.append(
                         ft.Container(
-                            bgcolor=ORCELA_DARK_SURFACE
+                            bgcolor=pal.primary_surface
                             if selecionado
-                            else DARK_BG,
+                            else pal.surface,
                             border=ft.Border.all(
                                 1,
-                                ORCELA_BLUE
+                                pal.primary
                                 if selecionado
-                                else ORCELA_BORDER_GLOW,
+                                else pal.border,
                             ),
                             border_radius=8,
                             padding=ft.Padding.symmetric(
@@ -365,12 +360,12 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                                 ex.nome,
                                                 size=13,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=PURE_WHITE,
+                                                color=pal.text,
                                             ),
                                             ft.Text(
                                                 f"{ex.grupo_muscular} • {ex.equipamento}",
                                                 size=11,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                                 weight=ft.FontWeight.W_500,
                                             ),
                                         ],
@@ -379,9 +374,9 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                         ft.Icons.CHECK_CIRCLE_ROUNDED
                                         if selecionado
                                         else ft.Icons.CHEVRON_RIGHT_ROUNDED,
-                                        color=ORCELA_BLUE
+                                        color=pal.primary
                                         if selecionado
-                                        else TEXT_MUTED,
+                                        else pal.text_muted,
                                         size=18,
                                     ),
                                 ],
@@ -396,7 +391,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                         content=ft.Text(
                             "Nenhum exercício encontrado.",
                             size=12,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         ),
                     )
                 )
@@ -406,8 +401,8 @@ def build_stats_view(page: ft.Page) -> ft.Control:
             hint_text="Buscar exercício ou músculo...",
             autofocus=True,
             prefix_icon=ft.Icons.SEARCH_ROUNDED,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             content_padding=ft.Padding.symmetric(horizontal=12, vertical=10),
             on_change=lambda e: (
@@ -419,10 +414,10 @@ def build_stats_view(page: ft.Page) -> ft.Control:
         _popular_exercicios("")
 
         dlg_ex = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
                 radius=14,
-                side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT),
+                side=ft.BorderSide(width=1, color=pal.primary_border),
             ),
             title=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -431,11 +426,11 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                         "Analisar Exercício",
                         size=16,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
                     ft.IconButton(
                         icon=ft.Icons.CLOSE_ROUNDED,
-                        icon_color=TEXT_MUTED,
+                        icon_color=pal.text_muted,
                         width=32,
                         height=32,
                         icon_size=18,
@@ -459,8 +454,8 @@ def build_stats_view(page: ft.Page) -> ft.Control:
 
     btn_seletor_exercicio = ft.Container(
         expand=True,
-        bgcolor="#141414",
-        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+        bgcolor=pal.surface,
+        border=ft.Border.all(1, pal.border),
         border_radius=10,
         padding=ft.Padding.symmetric(horizontal=12, vertical=10),
         on_click=abrir_modal_analise_exercicio,
@@ -471,7 +466,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
             controls=[
                 ft.Icon(
                     ft.Icons.SEARCH_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=20,
                 ),
                 ft.Column(
@@ -484,7 +479,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Icon(
                     ft.Icons.KEYBOARD_ARROW_DOWN_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=22,
                 ),
             ],
@@ -495,8 +490,8 @@ def build_stats_view(page: ft.Page) -> ft.Control:
         label="Peso (kg)",
         value="77.6",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -504,32 +499,32 @@ def build_stats_view(page: ft.Page) -> ft.Control:
         label="Altura (cm)",
         value="190",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_bio_bf = ft.TextField(
         label="% Gordura (opc)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_bio_cintura = ft.TextField(
         label="Cintura cm",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_bio_braco = ft.TextField(
         label="Braço cm",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -595,23 +590,23 @@ def build_stats_view(page: ft.Page) -> ft.Control:
     ) -> ft.Container:
         return ft.Container(
             expand=True,
-            bgcolor=CARD_BG,
-            border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-            shadow=construir_sombra_orcela(),
+            bgcolor=pal.card,
+            border=ft.Border.all(1, pal.border),
+            shadow=build_card_shadow(pal),
             border_radius=12,
             padding=12,
             content=ft.Column(
                 spacing=4,
                 controls=[
-                    ft.Icon(icone, color=ORCELA_BLUE, size=20),
+                    ft.Icon(icone, color=pal.primary, size=20),
                     ft.Text(
                         valor,
                         size=18,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
-                    ft.Text(titulo, size=11, color=TEXT_MUTED),
-                    ft.Text(subtitulo, size=10, color=ORCELA_BLUE),
+                    ft.Text(titulo, size=11, color=pal.text_muted),
+                    ft.Text(subtitulo, size=10, color=pal.primary),
                 ],
             ),
         )
@@ -690,21 +685,21 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                 ft.Text(
                                     grupo,
                                     size=12,
-                                    color=PURE_WHITE,
+                                    color=pal.text,
                                     weight=ft.FontWeight.W_500,
                                 ),
                                 ft.Text(
                                     f"{vol_grupo:.0f} kg",
                                     size=12,
-                                    color=ORCELA_BLUE,
+                                    color=pal.primary,
                                     weight=ft.FontWeight.BOLD,
                                 ),
                             ],
                         ),
                         ft.ProgressBar(
                             value=proporcao,
-                            color=ORCELA_BLUE,
-                            bgcolor=SURFACE_BORDER,
+                            color=pal.primary,
+                            bgcolor=pal.border,
                             bar_height=10,
                             border_radius=ft.BorderRadius.all(10),
                         ),
@@ -722,7 +717,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                         "BIOMETRIA & COMPOSIÇÃO CORPORAL",
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT_MUTED,
+                        color=pal.text_muted,
                         expand=True,
                     ),
                     ft.OutlinedButton(
@@ -740,8 +735,8 @@ def build_stats_view(page: ft.Page) -> ft.Control:
         if form_biometria_visivel:
             controles_biometria.append(
                 ft.Container(
-                    bgcolor=DARK_BG,
-                    border=ft.Border.all(1, ORCELA_BLUE),
+                    bgcolor=pal.surface,
+                    border=ft.Border.all(1, pal.primary),
                     border_radius=12,
                     padding=12,
                     content=ft.Column(
@@ -754,11 +749,11 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                         "Nova Pesagem & Medidas",
                                         size=14,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                     ),
                                     ft.IconButton(
                                         icon=ft.Icons.CLOSE_ROUNDED,
-                                        icon_color=TEXT_MUTED,
+                                        icon_color=pal.text_muted,
                                         on_click=lambda _: alternar_form_biometria(
                                             biometria
                                         ),
@@ -773,8 +768,8 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                             ft.Button(
                                 content="SALVAR BIOMETRIA",
                                 icon=ft.Icons.CHECK_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -793,7 +788,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                     controls=[
                         ft.Container(
                             expand=True,
-                            bgcolor=ORCELA_DARK_SURFACE,
+                            bgcolor=pal.primary_surface,
                             border_radius=10,
                             padding=10,
                             content=ft.Column(
@@ -802,18 +797,18 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                     ft.Text(
                                         "IMC Atual",
                                         size=11,
-                                        color=TEXT_MUTED,
+                                        color=pal.text_muted,
                                     ),
                                     ft.Text(
                                         f"{biometria['imc']:.1f}",
                                         size=17,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                     ),
                                     ft.Text(
                                         str(biometria["classificacao_imc"]),
                                         size=10,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                         weight=ft.FontWeight.BOLD,
                                     ),
                                 ],
@@ -821,7 +816,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                         ),
                         ft.Container(
                             expand=True,
-                            bgcolor=ORCELA_DARK_SURFACE,
+                            bgcolor=pal.primary_surface,
                             border_radius=10,
                             padding=10,
                             content=ft.Column(
@@ -830,18 +825,18 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                     ft.Text(
                                         "TMB Estimada",
                                         size=11,
-                                        color=TEXT_MUTED,
+                                        color=pal.text_muted,
                                     ),
                                     ft.Text(
                                         f"{biometria['tmb_kcal']} kcal",
                                         size=17,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                     ),
                                     ft.Text(
                                         "Mifflin-St Jeor",
                                         size=10,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                     ),
                                 ],
                             ),
@@ -853,8 +848,8 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                     controls=[
                         ft.Container(
                             expand=True,
-                            bgcolor=DARK_BG,
-                            border=ft.Border.all(1, SURFACE_BORDER),
+                            bgcolor=pal.surface,
+                            border=ft.Border.all(1, pal.border),
                             border_radius=10,
                             padding=10,
                             content=ft.Column(
@@ -863,26 +858,26 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                     ft.Text(
                                         "Força Relativa",
                                         size=11,
-                                        color=TEXT_MUTED,
+                                        color=pal.text_muted,
                                     ),
                                     ft.Text(
                                         f"{biometria['forca_relativa']:.2f}x BW",
                                         size=15,
                                         weight=ft.FontWeight.BOLD,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                     ),
                                     ft.Text(
                                         "Supino/Agach. ÷ Peso",
                                         size=10,
-                                        color=TEXT_MUTED,
+                                        color=pal.text_muted,
                                     ),
                                 ],
                             ),
                         ),
                         ft.Container(
                             expand=True,
-                            bgcolor=DARK_BG,
-                            border=ft.Border.all(1, SURFACE_BORDER),
+                            bgcolor=pal.surface,
+                            border=ft.Border.all(1, pal.border),
                             border_radius=10,
                             padding=10,
                             content=ft.Column(
@@ -891,25 +886,25 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                     ft.Text(
                                         "Composição / Medidas",
                                         size=11,
-                                        color=TEXT_MUTED,
+                                        color=pal.text_muted,
                                     ),
                                     ft.Text(
                                         resumo_medidas,
                                         size=13,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                     ),
                                     ft.Text(
                                         f"Variação: {sinal_var}{var_peso:.1f} kg",
                                         size=10,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                     ),
                                 ],
                             ),
                         ),
                     ],
                 ),
-                _construir_grafico_linha_peso(biometria["historico"]),
+                _construir_grafico_linha_peso(biometria["historico"], pal),
             ]
         )
 
@@ -922,17 +917,17 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                         spacing=2,
                         expand=True,
                         controls=[
-                            construir_logo_p4(),
+                            build_logo_p4(pal),
                             ft.Text(
                                 "Analytics, Biometria & Progressão",
                                 size=12,
-                                color=TEXT_MUTED,
+                                color=pal.text_muted,
                             ),
                         ],
                     ),
                     ft.Icon(
                         ft.Icons.SHOW_CHART_ROUNDED,
-                        color=ORCELA_BLUE,
+                        color=pal.primary,
                         size=28,
                     ),
                 ],
@@ -961,9 +956,9 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                 ],
             ),
             ft.Container(
-                bgcolor=CARD_BG,
-                border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                shadow=construir_sombra_orcela(),
+                bgcolor=pal.card,
+                border=ft.Border.all(1, pal.primary_border),
+                shadow=build_card_shadow(pal),
                 border_radius=14,
                 padding=16,
                 animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_OUT),
@@ -971,9 +966,9 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                 content=ft.Column(spacing=12, controls=controles_biometria),
             ),
             ft.Container(
-                bgcolor=CARD_BG,
-                border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                shadow=construir_sombra_orcela(),
+                bgcolor=pal.card,
+                border=ft.Border.all(1, pal.border),
+                shadow=build_card_shadow(pal),
                 border_radius=14,
                 padding=16,
                 animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_OUT),
@@ -985,7 +980,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                             "PROGRESSÃO POR EXERCÍCIO",
                             size=12,
                             weight=ft.FontWeight.BOLD,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         ),
                         ft.Row(controls=[btn_seletor_exercicio]),
                         ft.Row(
@@ -993,7 +988,7 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                             controls=[
                                 ft.Container(
                                     expand=True,
-                                    bgcolor=ORCELA_DARK_SURFACE,
+                                    bgcolor=pal.primary_surface,
                                     border_radius=10,
                                     padding=12,
                                     content=ft.Column(
@@ -1002,20 +997,20 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                             ft.Text(
                                                 "PR de Carga",
                                                 size=11,
-                                                color=TEXT_MUTED,
+                                                color=pal.text_muted,
                                             ),
                                             ft.Text(
                                                 f"{pr_carga:.1f} kg",
                                                 size=18,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=PURE_WHITE,
+                                                color=pal.text,
                                             ),
                                         ],
                                     ),
                                 ),
                                 ft.Container(
                                     expand=True,
-                                    bgcolor=ORCELA_DARK_SURFACE,
+                                    bgcolor=pal.primary_surface,
                                     border_radius=10,
                                     padding=12,
                                     content=ft.Column(
@@ -1024,27 +1019,27 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                             ft.Text(
                                                 "Melhor 1RM (Epley)",
                                                 size=11,
-                                                color=TEXT_MUTED,
+                                                color=pal.text_muted,
                                             ),
                                             ft.Text(
                                                 f"{melhor_1rm:.1f} kg",
                                                 size=18,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                             ),
                                         ],
                                     ),
                                 ),
                             ],
                         ),
-                        _construir_grafico_linha_evolucao(historico_ex),
+                        _construir_grafico_linha_evolucao(historico_ex, pal),
                     ],
                 ),
             ),
             ft.Container(
-                bgcolor=CARD_BG,
-                border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                shadow=construir_sombra_orcela(),
+                bgcolor=pal.card,
+                border=ft.Border.all(1, pal.border),
+                shadow=build_card_shadow(pal),
                 border_radius=14,
                 padding=16,
                 content=ft.Column(
@@ -1057,12 +1052,12 @@ def build_stats_view(page: ft.Page) -> ft.Control:
                                     "VOLUME POR GRUPO MUSCULAR",
                                     size=12,
                                     weight=ft.FontWeight.BOLD,
-                                    color=TEXT_MUTED,
+                                    color=pal.text_muted,
                                 ),
                                 ft.Text(
                                     "Últimos 30 dias",
                                     size=11,
-                                    color=ORCELA_BLUE,
+                                    color=pal.primary,
                                 ),
                             ],
                         ),

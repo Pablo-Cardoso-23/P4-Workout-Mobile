@@ -30,23 +30,13 @@ from services.nutrition_service import (
     reabastecer_suplemento,
     registrar_dose_creatina,
 )
-from views.routines_view import (
-    CARD_BG,
-    DANGER_RED,
-    DARK_BG,
-    ORCELA_BLUE,
-    ORCELA_BORDER_GLOW,
-    ORCELA_BORDER_HIGHLIGHT,
-    ORCELA_DARK_SURFACE,
-    PURE_WHITE,
-    SURFACE_BORDER,
-    TEXT_MUTED,
-    construir_borda_input,
-    construir_logo_p4,
-    construir_sombra_orcela,
+from core.theme import (
+    build_card_shadow,
+    build_input_border,
+    build_logo_p4,
+    get_palette,
 )
 
-AMBER_WARN = "#FFA000"
 
 
 def _formatar_label_data(data_ref: date) -> str:
@@ -60,6 +50,7 @@ def _formatar_label_data(data_ref: date) -> str:
 
 def build_nutrition_view(page: ft.Page) -> ft.Control:
     """Constrói a view modular de Nutrição, Hidratação, Estoque por Gramatura e Macros."""
+    pal = get_palette(page)
     data_selecionada: date = date.today()
     form_metas_visivel: bool = False
     form_lojas_visivel: bool = False
@@ -77,10 +68,10 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             ft.SnackBar(
                 content=ft.Text(
                     mensagem,
-                    color=PURE_WHITE,
+                    color=pal.on_primary,
                     weight=ft.FontWeight.BOLD,
                 ),
-                bgcolor=DANGER_RED if erro else ORCELA_BLUE,
+                bgcolor=pal.danger if erro else pal.primary,
             )
         )
 
@@ -127,24 +118,24 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
     tf_meta_prot = ft.TextField(
         label="Meta Proteína (g)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_meta_agua = ft.TextField(
         label="Meta Água (ml)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_meta_creatina = ft.TextField(
         label="Doses Creatina",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=110,
     )
@@ -152,15 +143,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
     # Controles do modal de Lojas Favoritas
     tf_loja_nome = ft.TextField(
         label="Nome da Loja (ex: Oficial Farma)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_loja_url = ft.TextField(
         label="Link / Domínio (ex: gsuplementos.com.br)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -168,15 +159,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
     # Controles do Checklist Diário com Porção (g) e Tipo de Macro
     tf_item_titulo = ft.TextField(
         label="Alimento / Suplemento (ex: Macarrão, Frango, Whey)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
     dd_item_categoria = ft.Dropdown(
         label="Categoria",
         value="Refeição",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         expand=True,
         options=[
             ft.dropdown.Option(key="Refeição", text="Refeição"),
@@ -187,16 +178,16 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         label="Porção (g)",
         value="150",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=110,
     )
     dd_item_tipo_macro = ft.Dropdown(
         label="Macro Principal",
         value="Proteína",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         expand=True,
         options=[
             ft.dropdown.Option(key=m, text=m) for m in TIPOS_MACRO_VALIDOS
@@ -206,8 +197,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         label="Qtd Macro (g)",
         value="30",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=120,
     )
@@ -215,16 +206,16 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
     # Controles de Estoque por Gramatura (Peso Total em g + Dose em g)
     tf_sup_nome = ft.TextField(
         label="Nome do Suplemento (ex: Creatina Growth 300g)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
     tf_sup_peso_total = ft.TextField(
         label="Peso Total (g)",
         value="300",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -232,8 +223,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         label="Dose (g)",
         value="5",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=95,
     )
@@ -241,15 +232,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         label="Doses/Dia",
         value="1",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=95,
     )
     dd_sup_loja = ft.Dropdown(
         label="Loja Preferencial de Reposição",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         expand=True,
     )
 
@@ -341,15 +332,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         tf_ed_tit = ft.TextField(
             label="Alimento / Suplemento",
             value=str(item_obj.titulo),
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
         )
         dd_ed_cat = ft.Dropdown(
             label="Categoria",
             value=str(item_obj.categoria),
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             expand=True,
             options=[
                 ft.dropdown.Option(key="Refeição", text="Refeição"),
@@ -360,8 +351,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             label="Porção (g)",
             value=f"{getattr(item_obj, 'quantidade_gramas', 100.0):g}",
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             width=110,
         )
@@ -369,8 +360,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         dd_ed_macro = ft.Dropdown(
             label="Macro Principal",
             value=tipo_atual if tipo_atual in TIPOS_MACRO_VALIDOS else "Proteína",
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             expand=True,
             options=[
                 ft.dropdown.Option(key=m, text=m) for m in TIPOS_MACRO_VALIDOS
@@ -385,8 +376,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             label="Qtd Macro (g)",
             value=f"{val_macro_atual:g}",
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             width=110,
         )
@@ -410,15 +401,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                 notificar(str(exc), erro=True)
 
         dlg_ed_item = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT)
+                radius=14, side=ft.BorderSide(width=1, color=pal.primary_border)
             ),
             title=ft.Text(
                 "Editar Item do Checklist",
                 size=15,
                 weight=ft.FontWeight.BOLD,
-                color=PURE_WHITE,
+                color=pal.text,
             ),
             content=ft.Column(
                 tight=True,
@@ -436,8 +427,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Button(
                     content="Salvar",
-                    bgcolor=ORCELA_BLUE,
-                    color=PURE_WHITE,
+                    bgcolor=pal.primary,
+                    color=pal.on_primary,
                     on_click=_confirmar_edicao_item,
                 ),
             ],
@@ -474,16 +465,16 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         tf_ed_snome = ft.TextField(
             label="Nome do Suplemento",
             value=sup_obj.nome,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
         )
         tf_ed_ptot = ft.TextField(
             label="Peso Total (g)",
             value=f"{sup_obj.peso_total_g:g}",
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             expand=True,
         )
@@ -491,8 +482,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             label="Restante (g)",
             value=f"{sup_obj.peso_restante_g:g}",
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             expand=True,
         )
@@ -500,8 +491,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             label="Dose (g)",
             value=f"{sup_obj.dose_padrao_g:g}",
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             expand=True,
         )
@@ -509,16 +500,16 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             label="Doses/Dia",
             value=f"{sup_obj.consumo_diario_padrao:g}",
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             expand=True,
         )
         dd_ed_loja = ft.Dropdown(
             label="Loja Preferencial",
             value=str(sup_obj.loja_id or 0),
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             expand=True,
             options=[
                 ft.dropdown.Option(key="0", text="Sem loja vinculada"),
@@ -552,15 +543,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                 notificar(str(exc), erro=True)
 
         dlg_sup = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT)
+                radius=14, side=ft.BorderSide(width=1, color=pal.primary_border)
             ),
             title=ft.Text(
                 "Editar Pote de Suplemento",
                 size=15,
                 weight=ft.FontWeight.BOLD,
-                color=PURE_WHITE,
+                color=pal.text,
             ),
             content=ft.Column(
                 tight=True,
@@ -579,8 +570,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Button(
                     content="Salvar",
-                    bgcolor=ORCELA_BLUE,
-                    color=PURE_WHITE,
+                    bgcolor=pal.primary,
+                    color=pal.on_primary,
                     on_click=_confirmar_edicao_sup,
                 ),
             ],
@@ -659,11 +650,11 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                         spacing=2,
                         expand=True,
                         controls=[
-                            construir_logo_p4(),
+                            build_logo_p4(pal),
                             ft.Text(
                                 "Nutrição, Hidratação & Suplementos",
                                 size=12,
-                                color=TEXT_MUTED,
+                                color=pal.text_muted,
                             ),
                         ],
                     ),
@@ -672,12 +663,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                         controls=[
                             ft.IconButton(
                                 icon=ft.Icons.CHEVRON_LEFT_ROUNDED,
-                                icon_color=PURE_WHITE,
+                                icon_color=pal.text,
                                 tooltip="Dia anterior",
                                 on_click=lambda _: mudar_dia(-1),
                             ),
                             ft.Container(
-                                bgcolor=ORCELA_DARK_SURFACE,
+                                bgcolor=pal.primary_surface,
                                 padding=ft.Padding.symmetric(
                                     horizontal=10, vertical=6
                                 ),
@@ -686,15 +677,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                     _formatar_label_data(data_selecionada),
                                     size=11,
                                     weight=ft.FontWeight.BOLD,
-                                    color=PURE_WHITE,
+                                    color=pal.primary,
                                 ),
                             ),
                             ft.IconButton(
                                 icon=ft.Icons.CHEVRON_RIGHT_ROUNDED,
                                 icon_color=(
-                                    PURE_WHITE
+                                    pal.text
                                     if data_selecionada < date.today()
-                                    else TEXT_MUTED
+                                    else pal.text_muted
                                 ),
                                 disabled=data_selecionada >= date.today(),
                                 tooltip="Próximo dia",
@@ -712,8 +703,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             for lj in lojas_cadastradas:
                 linhas_lojas.append(
                     ft.Container(
-                        bgcolor=DARK_BG,
-                        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+                        bgcolor=pal.surface,
+                        border=ft.Border.all(1, pal.border),
                         border_radius=8,
                         padding=ft.Padding.symmetric(horizontal=10, vertical=6),
                         content=ft.Row(
@@ -728,12 +719,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                             lj.nome,
                                             size=13,
                                             weight=ft.FontWeight.BOLD,
-                                            color=PURE_WHITE,
+                                            color=pal.text,
                                         ),
                                         ft.Text(
                                             lj.url,
                                             size=11,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                         ),
                                     ],
                                 ),
@@ -742,13 +733,13 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                     controls=[
                                         ft.IconButton(
                                             icon=ft.Icons.OPEN_IN_NEW_ROUNDED,
-                                            icon_color=ORCELA_BLUE,
+                                            icon_color=pal.primary,
                                             tooltip=f"Abrir {lj.nome}",
                                             on_click=criar_handler_abrir_url(lj.url),
                                         ),
                                         ft.IconButton(
                                             icon=ft.Icons.DELETE_OUTLINE_ROUNDED,
-                                            icon_color=DANGER_RED,
+                                            icon_color=pal.danger,
                                             tooltip="Remover loja",
                                             on_click=lambda _, lid=lj.id, lnome=lj.nome: remover_loja(
                                                 lid, lnome
@@ -763,9 +754,9 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
 
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=14,
                     content=ft.Column(
@@ -780,32 +771,32 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                         controls=[
                                             ft.Icon(
                                                 ft.Icons.STOREFRONT_ROUNDED,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                                 size=20,
                                             ),
                                             ft.Text(
                                                 "Lojas Favoritas de Suplementos",
                                                 size=15,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=PURE_WHITE,
+                                                color=pal.text,
                                                 expand=True,
                                             ),
                                         ],
                                     ),
                                     ft.IconButton(
                                         icon=ft.Icons.CLOSE_ROUNDED,
-                                        icon_color=TEXT_MUTED,
+                                        icon_color=pal.text_muted,
                                         on_click=alternar_form_lojas,
                                     ),
                                 ],
                             ),
                             ft.Column(spacing=6, controls=linhas_lojas),
-                            ft.Divider(height=1, color=SURFACE_BORDER),
+                            ft.Divider(height=1, color=pal.border),
                             ft.Text(
                                 "Adicionar Nova Loja",
                                 size=12,
                                 weight=ft.FontWeight.BOLD,
-                                color=ORCELA_BLUE,
+                                color=pal.primary,
                             ),
                             ft.Row(
                                 spacing=8,
@@ -814,8 +805,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                             ft.Button(
                                 content="SALVAR LOJA",
                                 icon=ft.Icons.ADD_LINK_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -830,9 +821,9 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         if form_metas_visivel:
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=14,
                     content=ft.Column(
@@ -845,12 +836,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                         "Configurar Metas Diárias",
                                         size=15,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         expand=True,
                                     ),
                                     ft.IconButton(
                                         icon=ft.Icons.CLOSE_ROUNDED,
-                                        icon_color=TEXT_MUTED,
+                                        icon_color=pal.text_muted,
                                         on_click=lambda _: alternar_form_metas(meta),
                                     ),
                                 ],
@@ -862,8 +853,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                             ft.Button(
                                 content="SALVAR METAS",
                                 icon=ft.Icons.CHECK_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -877,9 +868,9 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
 
         controles.append(
             ft.Container(
-                bgcolor=CARD_BG,
-                border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                shadow=construir_sombra_orcela(),
+                bgcolor=pal.card,
+                border=ft.Border.all(1, pal.primary_border),
+                shadow=build_card_shadow(pal),
                 border_radius=14,
                 padding=16,
                 content=ft.Column(
@@ -893,7 +884,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                     "METAS & PROGRESSO DIÁRIO",
                                     size=12,
                                     weight=ft.FontWeight.BOLD,
-                                    color=TEXT_MUTED,
+                                    color=pal.text_muted,
                                     expand=True,
                                 ),
                                 ft.Row(
@@ -901,15 +892,15 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                     controls=[
                                         ft.IconButton(
                                             icon=ft.Icons.STOREFRONT_ROUNDED,
-                                            icon_color=ORCELA_BLUE,
-                                            bgcolor=ORCELA_DARK_SURFACE,
+                                            icon_color=pal.primary,
+                                            bgcolor=pal.primary_surface,
                                             icon_size=20,
                                             tooltip="Lojas Favoritas",
                                             on_click=alternar_form_lojas,
                                         ),
                                         ft.IconButton(
                                             icon=ft.Icons.SETTINGS_OUTLINED,
-                                            icon_color=ORCELA_BLUE,
+                                            icon_color=pal.primary,
                                             icon_size=20,
                                             tooltip="Editar metas",
                                             on_click=lambda _: alternar_form_metas(
@@ -931,14 +922,14 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                             controls=[
                                                 ft.Icon(
                                                     ft.Icons.BOLT_ROUNDED,
-                                                    color=ORCELA_BLUE,
+                                                    color=pal.primary,
                                                     size=18,
                                                 ),
                                                 ft.Text(
                                                     "Proteína",
                                                     size=14,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=PURE_WHITE,
+                                                    color=pal.text,
                                                 ),
                                             ],
                                         ),
@@ -949,7 +940,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                                     f"{proteina_ingerida:.0f} / {meta.meta_proteina_g:.0f} g",
                                                     size=13,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=ORCELA_BLUE,
+                                                    color=pal.primary,
                                                 ),
                                                 ft.OutlinedButton(
                                                     content="+25g",
@@ -963,14 +954,14 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                 ),
                                 ft.ProgressBar(
                                     value=prop_proteina,
-                                    color=ORCELA_BLUE,
-                                    bgcolor=SURFACE_BORDER,
+                                    color=pal.primary,
+                                    bgcolor=pal.border,
                                     bar_height=10,
                                     border_radius=ft.BorderRadius.all(10),
                                 ),
                             ],
                         ),
-                        ft.Divider(height=1, color=SURFACE_BORDER),
+                        ft.Divider(height=1, color=pal.border),
                         ft.Column(
                             spacing=6,
                             controls=[
@@ -982,14 +973,14 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                             controls=[
                                                 ft.Icon(
                                                     ft.Icons.WATER_DROP_ROUNDED,
-                                                    color=ORCELA_BLUE,
+                                                    color=pal.primary,
                                                     size=18,
                                                 ),
                                                 ft.Text(
                                                     "Hidratação",
                                                     size=14,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=PURE_WHITE,
+                                                    color=pal.text,
                                                 ),
                                             ],
                                         ),
@@ -997,14 +988,14 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                             f"{registro.agua_consumida_ml} / {meta.meta_agua_ml} ml",
                                             size=13,
                                             weight=ft.FontWeight.BOLD,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                         ),
                                     ],
                                 ),
                                 ft.ProgressBar(
                                     value=prop_agua,
-                                    color=ORCELA_BLUE,
-                                    bgcolor=SURFACE_BORDER,
+                                    color=pal.primary,
+                                    bgcolor=pal.border,
                                     bar_height=10,
                                     border_radius=ft.BorderRadius.all(10),
                                 ),
@@ -1018,8 +1009,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                         ),
                                         ft.Button(
                                             content="+500ml",
-                                            bgcolor=ORCELA_BLUE,
-                                            color=PURE_WHITE,
+                                            bgcolor=pal.primary,
+                                            color=pal.on_primary,
                                             style=ft.ButtonStyle(
                                                 shape=ft.RoundedRectangleBorder(
                                                     radius=8
@@ -1031,7 +1022,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                 ),
                             ],
                         ),
-                        ft.Divider(height=1, color=SURFACE_BORDER),
+                        ft.Divider(height=1, color=pal.border),
                         ft.Column(
                             spacing=6,
                             controls=[
@@ -1043,14 +1034,14 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                             controls=[
                                                 ft.Icon(
                                                     ft.Icons.SCIENCE_ROUNDED,
-                                                    color=ORCELA_BLUE,
+                                                    color=pal.primary,
                                                     size=18,
                                                 ),
                                                 ft.Text(
                                                     "Creatina",
                                                     size=14,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=PURE_WHITE,
+                                                    color=pal.text,
                                                 ),
                                             ],
                                         ),
@@ -1061,12 +1052,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                                     f"{registro.creatina_doses_tomadas}/{meta.doses_creatina_alvo} doses",
                                                     size=13,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=ORCELA_BLUE,
+                                                    color=pal.primary,
                                                 ),
                                                 ft.Button(
                                                     content="+1 Dose",
-                                                    bgcolor=ORCELA_BLUE,
-                                                    color=PURE_WHITE,
+                                                    bgcolor=pal.primary,
+                                                    color=pal.on_primary,
                                                     style=ft.ButtonStyle(
                                                         shape=ft.RoundedRectangleBorder(
                                                             radius=8
@@ -1080,8 +1071,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                 ),
                                 ft.ProgressBar(
                                     value=prop_creatina,
-                                    color=ORCELA_BLUE,
-                                    bgcolor=SURFACE_BORDER,
+                                    color=pal.primary,
+                                    bgcolor=pal.border,
                                     bar_height=10,
                                     border_radius=ft.BorderRadius.all(10),
                                 ),
@@ -1103,7 +1094,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                         "ESTOQUE DE SUPLEMENTOS",
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT_MUTED,
+                        color=pal.text_muted,
                         expand=True,
                     ),
                     ft.OutlinedButton(
@@ -1121,9 +1112,9 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         if form_novo_suplemento_visivel:
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=14,
                     content=ft.Column(
@@ -1136,12 +1127,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                         "Cadastrar Pote por Gramatura",
                                         size=15,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         expand=True,
                                     ),
                                     ft.IconButton(
                                         icon=ft.Icons.CLOSE_ROUNDED,
-                                        icon_color=TEXT_MUTED,
+                                        icon_color=pal.text_muted,
                                         on_click=alternar_form_novo_suplemento,
                                     ),
                                 ],
@@ -1159,8 +1150,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                             ft.Button(
                                 content="SALVAR NO ESTOQUE",
                                 icon=ft.Icons.CHECK_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -1186,17 +1177,17 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             loja_url: str | None = info_sup["loja_url"]
 
             if status == "CRITICO":
-                cor_barra = DANGER_RED
+                cor_barra = pal.danger
                 texto_badge = "REPOR URGENTE"
-                bg_badge = "#3D0A0A"
+                bg_badge = "#26EF4444"
             elif status == "BAIXO":
-                cor_barra = AMBER_WARN
+                cor_barra = pal.warning
                 texto_badge = "ACABANDO"
-                bg_badge = "#3D2600"
+                bg_badge = "#26F59E0B"
             else:
-                cor_barra = ORCELA_BLUE
+                cor_barra = pal.primary
                 texto_badge = f"~{dias_rest} dias"
-                bg_badge = ORCELA_DARK_SURFACE
+                bg_badge = pal.primary_surface
 
             subtitulo_loja = f" • Loja: {loja_nome}" if loja_nome else ""
 
@@ -1213,12 +1204,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                     sup.nome,
                                     size=14,
                                     weight=ft.FontWeight.BOLD,
-                                    color=PURE_WHITE,
+                                    color=pal.text,
                                 ),
                                 ft.Text(
                                     f"{peso_rest_g:g}g / {peso_tot_g:g}g ({doses_rest} doses de {dose_g:g}g) • {perc:.0f}%{subtitulo_loja}",
                                     size=11,
-                                    color=ORCELA_BLUE,
+                                    color=pal.primary,
                                     weight=ft.FontWeight.W_500,
                                 ),
                             ],
@@ -1238,12 +1229,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                         weight=ft.FontWeight.BOLD,
                                         color=cor_barra
                                         if status != "OK"
-                                        else PURE_WHITE,
+                                        else pal.primary,
                                     ),
                                 ),
                                 ft.IconButton(
                                     icon=ft.Icons.EDIT_ROUNDED,
-                                    icon_color=ORCELA_BLUE,
+                                    icon_color=pal.primary,
                                     icon_size=18,
                                     width=30,
                                     height=30,
@@ -1259,7 +1250,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                 ft.ProgressBar(
                     value=prop_sup,
                     color=cor_barra,
-                    bgcolor=SURFACE_BORDER,
+                    bgcolor=pal.border,
                     bar_height=10,
                     border_radius=ft.BorderRadius.all(10),
                 ),
@@ -1269,7 +1260,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                         ft.Text(
                             f"Uso: {sup.consumo_diario_padrao:g} dose(s)/dia (~{dias_rest} dias restantes)",
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                             expand=True,
                         ),
                         ft.Row(
@@ -1288,8 +1279,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                 ),
                                 ft.IconButton(
                                     icon=ft.Icons.REFRESH_ROUNDED,
-                                    icon_color=ORCELA_BLUE,
-                                    bgcolor=ORCELA_DARK_SURFACE,
+                                    icon_color=pal.primary,
+                                    bgcolor=pal.primary_surface,
                                     tooltip="Reabastecer pote (100%)",
                                     on_click=lambda _, sid=sup.id, snome=sup.nome: acao_reabastecer_estoque(
                                         sid, snome
@@ -1306,8 +1297,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                     ft.Button(
                         content=f"Comprar na {loja_nome}",
                         icon=ft.Icons.OPEN_IN_NEW_ROUNDED,
-                        bgcolor=ORCELA_BLUE,
-                        color=PURE_WHITE,
+                        bgcolor=pal.primary,
+                        color=pal.on_primary,
                         width=float("inf"),
                         style=ft.ButtonStyle(
                             shape=ft.RoundedRectangleBorder(radius=8),
@@ -1318,11 +1309,11 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
 
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
+                    bgcolor=pal.card,
                     border=ft.Border.all(
-                        1, cor_barra if status != "OK" else ORCELA_BORDER_GLOW
+                        1, cor_barra if status != "OK" else pal.border
                     ),
-                    shadow=construir_sombra_orcela(),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=14,
                     content=ft.Column(spacing=8, controls=controles_card_sup),
@@ -1340,7 +1331,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                         "CHECKLIST DIÁRIO (PORÇÕES & MACROS)",
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT_MUTED,
+                        color=pal.text_muted,
                         expand=True,
                     ),
                     ft.OutlinedButton(
@@ -1358,9 +1349,9 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         if form_novo_item_visivel:
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=14,
                     content=ft.Column(
@@ -1373,12 +1364,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                         "Novo Item (Porção & Macronutriente)",
                                         size=15,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         expand=True,
                                     ),
                                     ft.IconButton(
                                         icon=ft.Icons.CLOSE_ROUNDED,
-                                        icon_color=TEXT_MUTED,
+                                        icon_color=pal.text_muted,
                                         on_click=alternar_form_novo_item,
                                     ),
                                 ],
@@ -1395,8 +1386,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                             ft.Button(
                                 content="ADICIONAR AO CHECKLIST",
                                 icon=ft.Icons.CHECK_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -1415,11 +1406,11 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
 
             controles.append(
                 ft.Container(
-                    bgcolor=ORCELA_DARK_SURFACE if marcado else CARD_BG,
+                    bgcolor=pal.primary_surface if marcado else pal.card,
                     border=ft.Border.all(
-                        1, ORCELA_BLUE if marcado else ORCELA_BORDER_GLOW
+                        1, pal.primary if marcado else pal.border
                     ),
-                    shadow=construir_sombra_orcela(),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=ft.Padding.symmetric(horizontal=10, vertical=10),
                     scale=1.0,
@@ -1437,8 +1428,8 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                 controls=[
                                     ft.Checkbox(
                                         value=marcado,
-                                        active_color=ORCELA_BLUE,
-                                        check_color=PURE_WHITE,
+                                        active_color=pal.primary,
+                                        check_color=pal.on_primary,
                                         on_change=lambda _, cid=chk.id: acao_check_item(
                                             cid
                                         ),
@@ -1451,12 +1442,12 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                                 item.titulo,
                                                 size=14,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=PURE_WHITE,
+                                                color=pal.text,
                                             ),
                                             ft.Text(
                                                 f"{item.categoria} • {badge_macro}",
                                                 size=11,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                                 weight=ft.FontWeight.W_500,
                                             ),
                                         ],
@@ -1465,7 +1456,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                             ),
                             ft.IconButton(
                                 icon=ft.Icons.EDIT_ROUNDED,
-                                icon_color=ORCELA_BLUE,
+                                icon_color=pal.primary,
                                 icon_size=18,
                                 width=30,
                                 height=30,

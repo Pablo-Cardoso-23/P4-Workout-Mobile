@@ -2,6 +2,13 @@ from typing import Any
 
 import flet as ft
 
+from core.theme import (
+    build_card_shadow,
+    build_input_border,
+    build_logo_p4,
+    get_palette,
+)
+
 from services.workout_service import (
     atualizar_ficha_exercicio,
     criar_exercicio,
@@ -12,18 +19,6 @@ from services.workout_service import (
     mover_exercicio_ficha,
     renomear_ficha,
 )
-
-ORCELA_BLUE = "#007BFF"
-ORCELA_DARK_SURFACE = "#002B5C"
-ORCELA_BORDER_GLOW = "#33007BFF"
-ORCELA_BORDER_HIGHLIGHT = "#4D007BFF"
-ORCELA_SHADOW_COLOR = "#1A007BFF"
-PURE_WHITE = "#FFFFFF"
-DARK_BG = "#0F0F0F"
-CARD_BG = "#1A1A1A"
-SURFACE_BORDER = "#2A2A2A"
-TEXT_MUTED = "#9E9E9E"
-DANGER_RED = "#FF5252"
 
 GRUPOS_MUSCULARES = [
     "Peito",
@@ -37,46 +32,9 @@ GRUPOS_MUSCULARES = [
 EQUIPAMENTOS = ["Barra", "Halter", "Máquina", "Polia", "Peso Corporal"]
 
 
-def construir_sombra_orcela() -> ft.BoxShadow:
-    """Retorna a sombra suave em Azul Orcela translúcido para os cards."""
-    return ft.BoxShadow(
-        color=ORCELA_SHADOW_COLOR,
-        blur_radius=12,
-        spread_radius=0,
-    )
-
-
-def construir_borda_input(raio: float = 8.0) -> dict[ft.ControlState, ft.InputBorder]:
-    """Cria o mapeamento moderno de bordas Flet 1.x sem DeprecationWarning."""
-    return {
-        ft.ControlState.DEFAULT: ft.OutlineInputBorder(
-            side=ft.BorderSide(width=1, color=ORCELA_BORDER_GLOW),
-            border_radius=raio,
-        ),
-        ft.ControlState.FOCUSED: ft.OutlineInputBorder(
-            side=ft.BorderSide(width=2, color=ORCELA_BLUE),
-            border_radius=raio,
-        ),
-    }
-
-
-def construir_logo_p4() -> ft.Text:
-    """Retorna o componente oficial da logo P4 WORKOUT."""
-    return ft.Text(
-        size=26,
-        weight=ft.FontWeight.W_900,
-        spans=[
-            ft.TextSpan("P", ft.TextStyle(color=PURE_WHITE, weight=ft.FontWeight.W_900)),
-            ft.TextSpan("4", ft.TextStyle(color=ORCELA_BLUE, weight=ft.FontWeight.W_900)),
-            ft.TextSpan(
-                " WORKOUT", ft.TextStyle(color=PURE_WHITE, weight=ft.FontWeight.W_900)
-            ),
-        ],
-    )
-
-
 def build_routines_view(page: ft.Page) -> ft.Control:
     """Constrói a view modular de Gestão de Fichas e Catálogo de Exercícios."""
+    pal = get_palette(page)
     itens_rascunho: list[dict[str, Any]] = []
     exercicio_selecionado_id: int | None = None
     form_ficha_visivel = False
@@ -94,23 +52,23 @@ def build_routines_view(page: ft.Page) -> ft.Control:
             ft.SnackBar(
                 content=ft.Text(
                     mensagem,
-                    color=PURE_WHITE,
+                    color=pal.on_primary,
                     weight=ft.FontWeight.BOLD,
                 ),
-                bgcolor=DANGER_RED if erro else ORCELA_BLUE,
+                bgcolor=pal.danger if erro else pal.primary,
             )
         )
 
     tf_nome_ficha = ft.TextField(
         label="Nome da Ficha (ex: Treino A - Push)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=14,
     )
     tf_desc_ficha = ft.TextField(
         label="Descrição / Foco (opcional)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
 
@@ -118,7 +76,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
         "Selecionar Exercício...",
         size=13,
         weight=ft.FontWeight.BOLD,
-        color=PURE_WHITE,
+        color=pal.text,
         expand=True,
         max_lines=1,
         overflow=ft.TextOverflow.ELLIPSIS,
@@ -126,23 +84,23 @@ def build_routines_view(page: ft.Page) -> ft.Control:
     txt_grupo_selecionado = ft.Text(
         "Toque para buscar",
         size=11,
-        color=ORCELA_BLUE,
+        color=pal.primary,
     )
     tf_series_alvo = ft.TextField(
         label="Séries",
         value="4",
         width=75,
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
     tf_reps_alvo = ft.TextField(
         label="Reps",
         value="8-12",
         width=90,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
     tf_descanso = ft.TextField(
@@ -150,30 +108,30 @@ def build_routines_view(page: ft.Page) -> ft.Control:
         value="90",
         width=90,
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
 
     tf_novo_ex_nome = ft.TextField(
         label="Nome do Novo Exercício",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
     dd_novo_ex_grupo = ft.Dropdown(
         label="Grupo Muscular",
         value="Peito",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         expand=True,
         options=[ft.dropdown.Option(key=g, text=g) for g in GRUPOS_MUSCULARES],
     )
     dd_novo_ex_equip = ft.Dropdown(
         label="Equipamento",
         value="Barra",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         expand=True,
         options=[ft.dropdown.Option(key=e, text=e) for e in EQUIPAMENTOS],
     )
@@ -230,14 +188,14 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                     selecionado = ex.id == exercicio_selecionado_id
                     itens_lv.append(
                         ft.Container(
-                            bgcolor=ORCELA_DARK_SURFACE
+                            bgcolor=pal.primary_surface
                             if selecionado
-                            else DARK_BG,
+                            else pal.surface,
                             border=ft.Border.all(
                                 1,
-                                ORCELA_BLUE
+                                pal.primary
                                 if selecionado
-                                else ORCELA_BORDER_GLOW,
+                                else pal.border,
                             ),
                             border_radius=8,
                             padding=ft.Padding.symmetric(
@@ -259,12 +217,12 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                                 ex.nome,
                                                 size=13,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=PURE_WHITE,
+                                                color=pal.text,
                                             ),
                                             ft.Text(
                                                 f"{ex.grupo_muscular} • {ex.equipamento}",
                                                 size=11,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                                 weight=ft.FontWeight.W_500,
                                             ),
                                         ],
@@ -273,9 +231,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                         ft.Icons.CHECK_CIRCLE_ROUNDED
                                         if selecionado
                                         else ft.Icons.CHEVRON_RIGHT_ROUNDED,
-                                        color=ORCELA_BLUE
+                                        color=pal.primary
                                         if selecionado
-                                        else TEXT_MUTED,
+                                        else pal.text_muted,
                                         size=18,
                                     ),
                                 ],
@@ -290,7 +248,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                         content=ft.Text(
                             "Nenhum exercício encontrado para esta busca.",
                             size=12,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         ),
                     )
                 )
@@ -300,8 +258,8 @@ def build_routines_view(page: ft.Page) -> ft.Control:
             hint_text="Buscar exercício ou músculo...",
             autofocus=True,
             prefix_icon=ft.Icons.SEARCH_ROUNDED,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             content_padding=ft.Padding.symmetric(horizontal=12, vertical=10),
             on_change=lambda e: (_popular_lista(e.control.value or ""), page.update()),
@@ -310,9 +268,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
         _popular_lista("")
 
         dlg_busca = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT)
+                radius=14, side=ft.BorderSide(width=1, color=pal.primary_border)
             ),
             title=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -321,11 +279,11 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                         "Selecionar Exercício",
                         size=16,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
                     ft.IconButton(
                         icon=ft.Icons.CLOSE_ROUNDED,
-                        icon_color=TEXT_MUTED,
+                        icon_color=pal.text_muted,
                         width=32,
                         height=32,
                         icon_size=18,
@@ -349,8 +307,8 @@ def build_routines_view(page: ft.Page) -> ft.Control:
 
     btn_seletor_exercicio = ft.Container(
         expand=True,
-        bgcolor=DARK_BG,
-        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+        bgcolor=pal.surface,
+        border=ft.Border.all(1, pal.border),
         border_radius=8,
         padding=ft.Padding.symmetric(horizontal=12, vertical=10),
         on_click=abrir_modal_busca_exercicio,
@@ -361,7 +319,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
             controls=[
                 ft.Icon(
                     ft.Icons.SEARCH_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=20,
                 ),
                 ft.Column(
@@ -374,7 +332,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Icon(
                     ft.Icons.KEYBOARD_ARROW_DOWN_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=22,
                 ),
             ],
@@ -474,15 +432,15 @@ def build_routines_view(page: ft.Page) -> ft.Control:
         tf_edit_nome = ft.TextField(
             label="Nome da Ficha",
             value=nome_atual,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=14,
         )
         tf_edit_desc = ft.TextField(
             label="Descrição / Foco (opcional)",
             value=desc_atual or "",
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
         )
 
@@ -500,15 +458,15 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                 notificar(str(exc), erro=True)
 
         dlg_ficha = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT)
+                radius=14, side=ft.BorderSide(width=1, color=pal.primary_border)
             ),
             title=ft.Text(
                 "Editar Ficha de Treino",
                 size=16,
                 weight=ft.FontWeight.BOLD,
-                color=PURE_WHITE,
+                color=pal.text,
             ),
             content=ft.Column(
                 tight=True,
@@ -522,8 +480,8 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Button(
                     content="Salvar",
-                    bgcolor=ORCELA_BLUE,
-                    color=PURE_WHITE,
+                    bgcolor=pal.primary,
+                    color=pal.on_primary,
                     on_click=_salvar_edicao_ficha,
                 ),
             ],
@@ -535,16 +493,16 @@ def build_routines_view(page: ft.Page) -> ft.Control:
             label="Séries Alvo",
             value=str(item_ficha.series_alvo),
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             expand=True,
         )
         tf_ed_reps = ft.TextField(
             label="Repetições Alvo",
             value=str(item_ficha.reps_alvo),
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             expand=True,
         )
@@ -552,15 +510,15 @@ def build_routines_view(page: ft.Page) -> ft.Control:
             label="Descanso (segundos)",
             value=str(item_ficha.descanso_segundos),
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
         )
         tf_ed_obs = ft.TextField(
             label="Observações (ex: Cadência 3010, Pausa 2s)",
             value=getattr(item_ficha, "observacoes", None) or "",
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
         )
 
@@ -582,15 +540,15 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                 notificar(str(exc), erro=True)
 
         dlg_item = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT)
+                radius=14, side=ft.BorderSide(width=1, color=pal.primary_border)
             ),
             title=ft.Text(
                 f"Editar • {item_ficha.exercicio.nome}",
                 size=15,
                 weight=ft.FontWeight.BOLD,
-                color=PURE_WHITE,
+                color=pal.text,
             ),
             content=ft.Column(
                 tight=True,
@@ -608,8 +566,8 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Button(
                     content="Salvar",
-                    bgcolor=ORCELA_BLUE,
-                    color=PURE_WHITE,
+                    bgcolor=pal.primary,
+                    color=pal.on_primary,
                     on_click=_salvar_edicao_item,
                 ),
             ],
@@ -641,9 +599,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
 
     def construir_painel_novo_exercicio(fechar_callback: Any) -> ft.Container:
         return ft.Container(
-            bgcolor=DARK_BG,
-            border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-            shadow=construir_sombra_orcela(),
+            bgcolor=pal.surface,
+            border=ft.Border.all(1, pal.primary_border),
+            shadow=build_card_shadow(pal),
             border_radius=10,
             padding=12,
             content=ft.Column(
@@ -656,12 +614,12 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                 "Novo Exercício no Catálogo",
                                 size=14,
                                 weight=ft.FontWeight.BOLD,
-                                color=PURE_WHITE,
+                                color=pal.text,
                                 expand=True,
                             ),
                             ft.IconButton(
                                 icon=ft.Icons.CLOSE_ROUNDED,
-                                icon_color=TEXT_MUTED,
+                                icon_color=pal.text_muted,
                                 on_click=fechar_callback,
                             ),
                         ],
@@ -671,8 +629,8 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                     ft.Button(
                         content="SALVAR E SELECIONAR",
                         icon=ft.Icons.CHECK_ROUNDED,
-                        bgcolor=ORCELA_BLUE,
-                        color=PURE_WHITE,
+                        bgcolor=pal.primary,
+                        color=pal.on_primary,
                         width=float("inf"),
                         style=ft.ButtonStyle(
                             shape=ft.RoundedRectangleBorder(radius=10),
@@ -698,11 +656,11 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                         spacing=2,
                         expand=True,
                         controls=[
-                            construir_logo_p4(),
+                            build_logo_p4(pal),
                             ft.Text(
                                 f"Fichas & Catálogo ({len(exercicios_catalogo)} exercícios)",
                                 size=12,
-                                color=TEXT_MUTED,
+                                color=pal.text_muted,
                             ),
                         ],
                     ),
@@ -711,16 +669,16 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                         controls=[
                             ft.IconButton(
                                 icon=ft.Icons.FITNESS_CENTER_ROUNDED,
-                                icon_color=ORCELA_BLUE,
-                                bgcolor=ORCELA_DARK_SURFACE,
+                                icon_color=pal.primary,
+                                bgcolor=pal.primary_surface,
                                 tooltip="Novo Exercício no Catálogo",
                                 on_click=alternar_form_exercicio,
                             ),
                             ft.Button(
                                 content="NOVA FICHA",
                                 icon=ft.Icons.ADD_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
                                 ),
@@ -743,8 +701,8 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                 eh_ultimo_r = idx == total_rascunho - 1
                 linhas_rascunho.append(
                     ft.Container(
-                        bgcolor=DARK_BG,
-                        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+                        bgcolor=pal.surface,
+                        border=ft.Border.all(1, pal.border),
                         border_radius=8,
                         padding=ft.Padding.symmetric(horizontal=8, vertical=6),
                         content=ft.Row(
@@ -762,14 +720,14 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                                 ft.TextSpan(
                                                     f"{item['ordem']}. ",
                                                     ft.TextStyle(
-                                                        color=ORCELA_BLUE,
+                                                        color=pal.primary,
                                                         weight=ft.FontWeight.BOLD,
                                                     ),
                                                 ),
                                                 ft.TextSpan(
                                                     str(item["nome_exibicao"]),
                                                     ft.TextStyle(
-                                                        color=PURE_WHITE,
+                                                        color=pal.text,
                                                         weight=ft.FontWeight.BOLD,
                                                     ),
                                                 ),
@@ -778,7 +736,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                         ft.Text(
                                             f"{item['series_alvo']} séries x {item['reps_alvo']} reps • {item['descanso_segundos']}s descanso",
                                             size=11,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                         ),
                                     ],
                                 ),
@@ -791,9 +749,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                             width=30,
                                             height=30,
                                             disabled=eh_primeiro_r,
-                                            icon_color=SURFACE_BORDER
+                                            icon_color=pal.border
                                             if eh_primeiro_r
-                                            else ORCELA_BLUE,
+                                            else pal.primary,
                                             tooltip="Subir exercício",
                                             on_click=lambda _, i=idx: mover_item_rascunho(
                                                 i, "subir"
@@ -805,9 +763,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                             width=30,
                                             height=30,
                                             disabled=eh_ultimo_r,
-                                            icon_color=SURFACE_BORDER
+                                            icon_color=pal.border
                                             if eh_ultimo_r
-                                            else ORCELA_BLUE,
+                                            else pal.primary,
                                             tooltip="Descer exercício",
                                             on_click=lambda _, i=idx: mover_item_rascunho(
                                                 i, "descer"
@@ -818,7 +776,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                             icon_size=18,
                                             width=30,
                                             height=30,
-                                            icon_color=DANGER_RED,
+                                            icon_color=pal.danger,
                                             on_click=lambda _, i=idx: remover_item_rascunho(
                                                 i
                                             ),
@@ -838,19 +796,19 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                             "Nova Ficha de Treino",
                             size=16,
                             weight=ft.FontWeight.BOLD,
-                            color=PURE_WHITE,
+                            color=pal.text,
                             expand=True,
                         ),
                         ft.IconButton(
                             icon=ft.Icons.CLOSE_ROUNDED,
-                            icon_color=TEXT_MUTED,
+                            icon_color=pal.text_muted,
                             on_click=alternar_form_ficha,
                         ),
                     ],
                 ),
                 tf_nome_ficha,
                 tf_desc_ficha,
-                ft.Divider(height=1, color=SURFACE_BORDER),
+                ft.Divider(height=1, color=pal.border),
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -860,7 +818,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                             "Adicionar Exercícios à Ficha",
                             size=13,
                             weight=ft.FontWeight.BOLD,
-                            color=ORCELA_BLUE,
+                            color=pal.primary,
                             expand=True,
                         ),
                         ft.OutlinedButton(
@@ -891,7 +849,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                             tf_descanso,
                             ft.IconButton(
                                 icon=ft.Icons.ADD_CIRCLE_ROUNDED,
-                                icon_color=ORCELA_BLUE,
+                                icon_color=pal.primary,
                                 icon_size=30,
                                 tooltip="Incluir na ficha",
                                 on_click=adicionar_item_rascunho,
@@ -902,8 +860,8 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                     ft.Button(
                         content="SALVAR FICHA",
                         icon=ft.Icons.SAVE_ROUNDED,
-                        bgcolor=ORCELA_BLUE,
-                        color=PURE_WHITE,
+                        bgcolor=pal.primary,
+                        color=pal.on_primary,
                         width=float("inf"),
                         style=ft.ButtonStyle(
                             shape=ft.RoundedRectangleBorder(radius=10),
@@ -915,9 +873,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
 
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=14,
                     padding=16,
                     content=ft.Column(spacing=12, controls=controles_form_ficha),
@@ -929,22 +887,22 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                 "MINHAS FICHAS CADASTRADAS",
                 size=12,
                 weight=ft.FontWeight.BOLD,
-                color=TEXT_MUTED,
+                color=pal.text_muted,
             )
         )
 
         if not fichas:
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.border),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=20,
                     content=ft.Text(
                         "Nenhuma ficha ativa. Toque em 'NOVA FICHA' acima para criar.",
                         size=13,
-                        color=TEXT_MUTED,
+                        color=pal.text_muted,
                     ),
                 )
             )
@@ -963,14 +921,14 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                 ft.TextSpan(
                                     f"{idx_it + 1}. ",
                                     ft.TextStyle(
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                         weight=ft.FontWeight.BOLD,
                                     ),
                                 ),
                                 ft.TextSpan(
                                     item.exercicio.nome,
                                     ft.TextStyle(
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         weight=ft.FontWeight.W_500,
                                     ),
                                 ),
@@ -982,7 +940,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                             ft.Text(
                                 obs_txt,
                                 size=11,
-                                color=TEXT_MUTED,
+                                color=pal.text_muted,
                             )
                         )
 
@@ -998,7 +956,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                     controls=bloco_texto_ex,
                                 ),
                                 ft.Container(
-                                    bgcolor=ORCELA_DARK_SURFACE,
+                                    bgcolor=pal.primary_surface,
                                     padding=ft.Padding.symmetric(
                                         horizontal=7, vertical=3
                                     ),
@@ -1006,7 +964,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                     content=ft.Text(
                                         f"{item.series_alvo}x {item.reps_alvo} • {item.descanso_segundos}s",
                                         size=11,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                         weight=ft.FontWeight.BOLD,
                                     ),
                                 ),
@@ -1018,7 +976,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                             icon_size=16,
                                             width=28,
                                             height=28,
-                                            icon_color=ORCELA_BLUE,
+                                            icon_color=pal.primary,
                                             tooltip="Editar séries, reps e descanso",
                                             on_click=lambda _, it=item: abrir_dialogo_editar_exercicio_ficha(
                                                 it
@@ -1030,9 +988,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                             width=28,
                                             height=28,
                                             disabled=eh_primeiro,
-                                            icon_color=SURFACE_BORDER
+                                            icon_color=pal.border
                                             if eh_primeiro
-                                            else ORCELA_BLUE,
+                                            else pal.primary,
                                             tooltip="Subir exercício",
                                             on_click=lambda _, feid=item.id: reordenar_exercicio_salvo(
                                                 feid, "subir"
@@ -1044,9 +1002,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                             width=28,
                                             height=28,
                                             disabled=eh_ultimo,
-                                            icon_color=SURFACE_BORDER
+                                            icon_color=pal.border
                                             if eh_ultimo
-                                            else ORCELA_BLUE,
+                                            else pal.primary,
                                             tooltip="Descer exercício",
                                             on_click=lambda _, feid=item.id: reordenar_exercicio_salvo(
                                                 feid, "descer"
@@ -1060,9 +1018,9 @@ def build_routines_view(page: ft.Page) -> ft.Control:
 
                 controles.append(
                     ft.Container(
-                        bgcolor=CARD_BG,
-                        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                        shadow=construir_sombra_orcela(),
+                        bgcolor=pal.card,
+                        border=ft.Border.all(1, pal.border),
+                        shadow=build_card_shadow(pal),
                         border_radius=14,
                         padding=16,
                         animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_OUT),
@@ -1081,12 +1039,12 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                                     ficha.nome,
                                                     size=16,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=PURE_WHITE,
+                                                    color=pal.text,
                                                 ),
                                                 ft.Text(
                                                     ficha.descricao or "Sem descrição",
                                                     size=12,
-                                                    color=TEXT_MUTED,
+                                                    color=pal.text_muted,
                                                 ),
                                             ],
                                         ),
@@ -1095,7 +1053,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                             controls=[
                                                 ft.IconButton(
                                                     icon=ft.Icons.EDIT_ROUNDED,
-                                                    icon_color=ORCELA_BLUE,
+                                                    icon_color=pal.primary,
                                                     tooltip="Editar nome e descrição da ficha",
                                                     on_click=lambda _, fid=ficha.id, fn=ficha.nome, fd=ficha.descricao: abrir_dialogo_editar_ficha(
                                                         fid, fn, fd
@@ -1103,7 +1061,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                                 ),
                                                 ft.IconButton(
                                                     icon=ft.Icons.DELETE_OUTLINE_ROUNDED,
-                                                    icon_color=DANGER_RED,
+                                                    icon_color=pal.danger,
                                                     tooltip="Excluir Ficha",
                                                     on_click=lambda _, fid=ficha.id, fnome=ficha.nome: deletar_ficha_existente(
                                                         fid, fnome
@@ -1113,7 +1071,7 @@ def build_routines_view(page: ft.Page) -> ft.Control:
                                         ),
                                     ],
                                 ),
-                                ft.Divider(height=1, color=SURFACE_BORDER),
+                                ft.Divider(height=1, color=pal.border),
                                 ft.Column(spacing=6, controls=linhas_ex),
                             ],
                         ),
