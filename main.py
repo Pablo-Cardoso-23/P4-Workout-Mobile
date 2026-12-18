@@ -15,6 +15,7 @@ from core.theme import (
 from models.config_models import get_config, set_config
 from services.backup_service import exportar_backup_json, importar_backup_json
 from views.cardio_view import build_cardio_view
+from views.coach_view import abrir_p4_coach
 from views.nutrition_view import build_nutrition_view
 from views.routines_view import build_routines_view
 from views.stats_view import build_stats_view
@@ -81,6 +82,33 @@ def main(page: ft.Page) -> None:
             content=_construir_view_aba(indice),
         )
 
+    icone_btn_coach = ft.Icon(
+        ft.Icons.AUTO_AWESOME_OUTLINED,
+        size=15,
+        color=paleta_inicial.primary,
+    )
+    texto_btn_coach = ft.Text(
+        "Coach",
+        size=12,
+        weight=ft.FontWeight.BOLD,
+        color=paleta_inicial.primary,
+    )
+    btn_p4_coach = ft.Container(
+        bgcolor=paleta_inicial.primary_surface,
+        border=ft.Border.all(1, paleta_inicial.primary_border),
+        border_radius=16,
+        padding=ft.Padding.symmetric(horizontal=10, vertical=5),
+        tooltip="Abrir P4 Coach",
+        ink=True,
+        on_click=lambda _: abrir_p4_coach(page),
+        content=ft.Row(
+            spacing=5,
+            tight=True,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[icone_btn_coach, texto_btn_coach],
+        ),
+    )
+
     btn_config_tema = ft.IconButton(
         icon=ft.Icons.SETTINGS_OUTLINED,
         icon_color=paleta_inicial.text_muted,
@@ -105,7 +133,12 @@ def main(page: ft.Page) -> None:
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
                 txt_status_tema,
-                btn_config_tema,
+                ft.Row(
+                    spacing=4,
+                    tight=True,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[btn_p4_coach, btn_config_tema],
+                ),
             ],
         ),
     )
@@ -174,6 +207,10 @@ def main(page: ft.Page) -> None:
         barra_navegacao.bgcolor = pal.card
         barra_navegacao.indicator_color = pal.primary_surface
         btn_config_tema.icon_color = pal.text_muted
+        btn_p4_coach.bgcolor = pal.primary_surface
+        btn_p4_coach.border = ft.Border.all(1, pal.primary_border)
+        icone_btn_coach.color = pal.primary
+        texto_btn_coach.color = pal.primary
         txt_status_tema.color = pal.text_muted
         txt_status_tema.style = ft.TextStyle(letter_spacing=2, color=pal.text_muted)
         if recarregar_view and intro_concluida:
