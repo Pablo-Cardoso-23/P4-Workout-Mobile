@@ -1,4 +1,6 @@
 import asyncio
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 import flet as ft
@@ -11,6 +13,7 @@ from core.theme import (
     resolve_theme_mode,
 )
 from models.config_models import get_config, set_config
+from services.backup_service import exportar_backup_json, importar_backup_json
 from views.cardio_view import build_cardio_view
 from views.nutrition_view import build_nutrition_view
 from views.routines_view import build_routines_view
@@ -41,6 +44,7 @@ def main(page: ft.Page) -> None:
 
     paleta_inicial = get_palette(page)
     page.bgcolor = paleta_inicial.bg
+    file_picker = ft.FilePicker()
 
     aba_atual: int = 0
     intro_concluida: bool = False
@@ -83,7 +87,7 @@ def main(page: ft.Page) -> None:
         icon_size=20,
         width=36,
         height=36,
-        tooltip="Aparência",
+        tooltip="Configurações",
     )
 
     txt_status_tema = ft.Text(
@@ -175,6 +179,137 @@ def main(page: ft.Page) -> None:
         if recarregar_view and intro_concluida:
             _montar_aba(aba_atual)
         page.update()
+
+    def _notificar(mensagem: str, erro: bool = False) -> None:
+        pal = get_palette(page)
+        page.show_dialog(
+            ft.SnackBar(
+                bgcolor=pal.danger if erro else pal.card,
+                content=ft.Text(
+                    mensagem,
+                    color=pal.on_primary if erro else pal.text,
+                    weight=ft.FontWeight.BOLD,
+                ),
+            )
+        )
+
+    def _abrir_confirmacao_restauracao(
+        conteudo_json: str, nome_arquivo: str
+    ) -> None:
+        pal = get_palette(page)
+
+        def _confirmar_restauracao(_: Any = None) -> None:
+            try:
+                page.pop_dialog()
+            except Exception:
+                pass
+            try:
+                resumo = importar_backup_json(conteudo_json)
+                modo_restaurado = get_config("theme_mode", "system")
+                page.theme_mode = resolve_theme_mode(modo_restaurado)
+                aplicar_paleta_app(recarregar_view=True)
+                total_reg = sum(resumo.values())
+                qtd_treinos = resumo.get("sessoes_treino", 0)
+                qtd_fichas = resumo.get("fichas", 0)
+                _notificar(
+                    f"Backup restaurado: {total_reg} registros ({qtd_treinos} treinos, {qtd_fichas} fichas)."
+                )
+            except Exception as exc:
+                _notificar(f"Erro ao restaurar backup: {exc}", erro=True)
+
+        dlg_confirmar = ft.AlertDialog(
+            bgcolor=pal.card,
+            shape=ft.RoundedRectangleBorder(
+                radius=14,
+                side=ft.BorderSide(width=1, color=pal.primary_border),
+            ),
+            title=ft.Text(
+                "Restaurar Backup?",
+                size=16,
+                weight=ft.FontWeight.BOLD,
+                color=pal.text,
+            ),
+            content=ft.Text(
+                f"Os dados atuais do aplicativo serao substituidos pelo arquivo '{nome_arquivo}'. Deseja continuar?",
+                size=13,
+                color=pal.text_muted,
+            ),
+            actions=[
+                ft.TextButton(
+                    content="Cancelar",
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    content="Restaurar",
+                    bgcolor=pal.primary,
+                    color=pal.on_primary,
+                    on_click=_confirmar_restauracao,
+                ),
+            ],
+        )
+        page.show_dialog(dlg_confirmar)
+
+    async def _executar_exportar_backup() -> None:
+        nome_padrao = f"p4workout_backup_{date.today().strftime('%Y%m%d')}.json"
+        try:
+            conteudo = exportar_backup_json()
+            dados_bytes = conteudo.encode("utf-8")
+            caminho = await file_picker.save_file(
+                dialog_title="Exportar Backup P4 Workout",
+                file_name=nome_padrao,
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["json"],
+                src_bytes=dados_bytes,
+            )
+            if caminho is None:
+                _notificar("Exportacao cancelada.")
+                return
+            _notificar(f"Backup exportado com sucesso: {nome_padrao}")
+        except Exception as exc:
+            _notificar(f"Erro ao exportar backup: {exc}", erro=True)
+
+    async def _executar_restaurar_backup() -> None:
+        try:
+            arquivos = await file_picker.pick_files(
+                dialog_title="Selecionar Backup P4 Workout",
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["json"],
+                allow_multiple=False,
+                with_data=True,
+            )
+            if not arquivos:
+                _notificar("Restauracao cancelada.")
+                return
+            arquivo = arquivos[0]
+            bruto: bytes | None = getattr(arquivo, "bytes", None)
+            if bruto is None and getattr(arquivo, "path", None):
+                bruto = Path(str(arquivo.path)).read_bytes()
+            if bruto is None:
+                _notificar("Nao foi possivel ler o arquivo selecionado.", erro=True)
+                return
+            conteudo_json = bruto.decode("utf-8")
+            nome_arq = str(getattr(arquivo, "name", "backup.json") or "backup.json")
+            _abrir_confirmacao_restauracao(conteudo_json, nome_arq)
+        except UnicodeDecodeError:
+            _notificar("O arquivo selecionado nao esta codificado em UTF-8.", erro=True)
+        except Exception as exc:
+            _notificar(f"Erro ao abrir backup: {exc}", erro=True)
+
+    def _iniciar_exportacao(_: Any = None) -> None:
+        try:
+            page.pop_dialog()
+        except Exception:
+            pass
+        if hasattr(page, "run_task"):
+            page.run_task(_executar_exportar_backup)
+
+    def _iniciar_restauracao(_: Any = None) -> None:
+        try:
+            page.pop_dialog()
+        except Exception:
+            pass
+        if hasattr(page, "run_task"):
+            page.run_task(_executar_restaurar_backup)
 
     def abrir_painel_aparencia(_: Any = None) -> None:
         pal = get_palette(page)
@@ -285,6 +420,55 @@ def main(page: ft.Page) -> None:
                         ft.Row(
                             spacing=10,
                             controls=cards_opcoes,
+                        ),
+                        ft.Divider(height=1, color=pal.border),
+                        ft.Column(
+                            spacing=4,
+                            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                            controls=[
+                                ft.Text(
+                                    "Dados e Backup",
+                                    size=15,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=pal.text,
+                                ),
+                                ft.Text(
+                                    "Exporte ou restaure todo o historico local em JSON",
+                                    size=12,
+                                    color=pal.text_muted,
+                                ),
+                            ],
+                        ),
+                        ft.Row(
+                            spacing=10,
+                            controls=[
+                                ft.FilledButton(
+                                    content="Exportar Backup",
+                                    icon=ft.Icons.UPLOAD_FILE_ROUNDED,
+                                    expand=True,
+                                    bgcolor=pal.primary,
+                                    color=pal.on_primary,
+                                    style=ft.ButtonStyle(
+                                        padding=ft.Padding.symmetric(
+                                            horizontal=10, vertical=12
+                                        ),
+                                        shape=ft.RoundedRectangleBorder(radius=12),
+                                    ),
+                                    on_click=_iniciar_exportacao,
+                                ),
+                                ft.OutlinedButton(
+                                    content="Restaurar Backup",
+                                    icon=ft.Icons.DOWNLOAD_ROUNDED,
+                                    expand=True,
+                                    style=ft.ButtonStyle(
+                                        padding=ft.Padding.symmetric(
+                                            horizontal=10, vertical=12
+                                        ),
+                                        shape=ft.RoundedRectangleBorder(radius=12),
+                                    ),
+                                    on_click=_iniciar_restauracao,
+                                ),
+                            ],
                         ),
                     ],
                 ),
