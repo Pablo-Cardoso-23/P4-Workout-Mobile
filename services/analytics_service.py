@@ -194,6 +194,55 @@ def obter_volume_por_grupo_muscular(dias: int = 30) -> dict[str, float]:
         return {str(grupo): round(float(vol), 1) for grupo, vol in resultados}
 
 
+def obter_volume_semanal_por_musculo(dias: int = 7) -> list[dict[str, Any]]:
+    """Agrega series validas (W e F, excluindo aquecimento) e volume por grupo muscular nos ultimos X dias."""
+    data_corte = datetime.now() - timedelta(days=max(1, int(dias)))
+    with get_db_session() as session:
+        col_series = func.count(SerieExecutada.id)
+        col_volume = func.coalesce(
+            func.sum(SerieExecutada.carga_kg * SerieExecutada.repeticoes),
+            0.0,
+        )
+        stmt = (
+            select(
+                Exercicio.grupo_muscular,
+                col_series,
+                col_volume,
+            )
+            .join(SerieExecutada, SerieExecutada.exercicio_id == Exercicio.id)
+            .join(SessaoTreino, SerieExecutada.sessao_id == SessaoTreino.id)
+            .where(
+                SessaoTreino.data_fim.is_not(None),
+                SessaoTreino.data_inicio >= data_corte,
+                SerieExecutada.tipo_serie.in_(["W", "F"]),
+                SerieExecutada.repeticoes > 0,
+            )
+            .group_by(Exercicio.grupo_muscular)
+            .order_by(desc(col_series), desc(col_volume))
+        )
+        linhas = session.execute(stmt).all()
+
+        resultado: list[dict[str, Any]] = []
+        for grupo, qtd_series, volume_total in linhas:
+            series_int = int(qtd_series or 0)
+            if series_int < 10:
+                faixa = "Baixo"
+            elif series_int <= 20:
+                faixa = "Ideal"
+            else:
+                faixa = "Alto"
+
+            resultado.append(
+                {
+                    "grupo_muscular": str(grupo),
+                    "series_validas": series_int,
+                    "volume_kg": round(float(volume_total or 0.0), 1),
+                    "faixa_status": faixa,
+                }
+            )
+        return resultado
+
+
 def listar_exercicios_para_analise() -> list[Exercicio]:
     """Lista os exercícios já treinados primeiro, seguidos pelos demais do catálogo."""
     with get_db_session() as session:

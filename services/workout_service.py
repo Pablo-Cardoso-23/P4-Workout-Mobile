@@ -13,6 +13,31 @@ from models.workout_models import (
     SerieExecutada,
     SessaoTreino,
 )
+from services.analytics_service import obter_volume_semanal_por_musculo
+
+__all__ = [
+    "atualizar_ficha_exercicio",
+    "atualizar_nota_exercicio",
+    "criar_exercicio",
+    "criar_ficha",
+    "excluir_ficha",
+    "excluir_sessao",
+    "finalizar_sessao",
+    "iniciar_sessao",
+    "listar_exercicios",
+    "listar_fichas",
+    "listar_historico_sessoes",
+    "mover_exercicio_ficha",
+    "obter_ficha_por_id",
+    "obter_metricas_resumo",
+    "obter_ultima_execucao_exercicio",
+    "obter_volume_semanal_por_musculo",
+    "registrar_serie",
+    "registrar_treino_muscular_manual",
+    "remover_exercicio_ficha",
+    "renomear_ficha",
+    "verificar_recorde_serie",
+]
 
 
 def _formatar_duracao(segundos: int | None) -> str:
@@ -132,6 +157,17 @@ def criar_exercicio(nome: str, grupo_muscular: str, equipamento: str) -> Exercic
         session.add(novo)
         session.flush()
         return novo
+
+
+def atualizar_nota_exercicio(exercicio_id: int, nota: str | None) -> None:
+    """Atualiza ou limpa a nota fixa de execucao/ajuste de maquina de um exercicio."""
+    nota_limpa = nota.strip() if nota is not None else ""
+    with get_db_session() as session:
+        exercicio = session.get(Exercicio, exercicio_id)
+        if exercicio is None:
+            raise ValueError(f"Exercicio #{exercicio_id} nao encontrado.")
+        exercicio.nota_fixa = nota_limpa if nota_limpa else None
+        session.flush()
 
 
 def listar_fichas(apenas_ativas: bool = True) -> list[Ficha]:
@@ -397,6 +433,67 @@ def registrar_serie(
         session.add(serie)
         session.flush()
         return serie
+
+
+def verificar_recorde_serie(
+    exercicio_id: int,
+    carga_kg: float,
+    reps: int,
+    serie_atual_id: int | None = None,
+) -> dict[str, Any]:
+    """Verifica em tempo real se a serie representa PR de carga ou de 1RM estimado (Epley)."""
+    carga_val = float(carga_kg)
+    reps_val = int(reps)
+    if carga_val <= 0.0 or reps_val <= 0:
+        return {
+            "eh_pr_carga": False,
+            "eh_pr_1rm": False,
+            "carga_anterior_max": 0.0,
+            "um_rm_atual": 0.0,
+            "um_rm_anterior_max": 0.0,
+        }
+
+    um_rm_atual = round(carga_val * (1.0 + (float(reps_val) / 30.0)), 2)
+
+    with get_db_session() as session:
+        stmt = select(SerieExecutada).where(
+            SerieExecutada.exercicio_id == exercicio_id,
+            SerieExecutada.carga_kg > 0.0,
+            SerieExecutada.repeticoes > 0,
+            SerieExecutada.tipo_serie.notin_(["A", "W_UP"]),
+        )
+        if serie_atual_id is not None:
+            stmt = stmt.where(SerieExecutada.id != int(serie_atual_id))
+
+        series_anteriores = list(session.scalars(stmt).all())
+        if not series_anteriores:
+            return {
+                "eh_pr_carga": False,
+                "eh_pr_1rm": False,
+                "carga_anterior_max": 0.0,
+                "um_rm_atual": um_rm_atual,
+                "um_rm_anterior_max": 0.0,
+            }
+
+        carga_anterior_max = round(
+            max(float(s.carga_kg) for s in series_anteriores),
+            2,
+        )
+        um_rm_anterior_max = round(
+            max(
+                float(s.carga_kg) * (1.0 + (float(s.repeticoes) / 30.0))
+                for s in series_anteriores
+            ),
+            2,
+        )
+
+        return {
+            "eh_pr_carga": round(carga_val, 2) > carga_anterior_max,
+            "eh_pr_1rm": um_rm_atual > um_rm_anterior_max,
+            "carga_anterior_max": carga_anterior_max,
+            "um_rm_atual": um_rm_atual,
+            "um_rm_anterior_max": um_rm_anterior_max,
+        }
 
 
 def finalizar_sessao(

@@ -18,6 +18,6 @@ assets_dir = "assets"
 permissions = ["internet"]
 
 [tool.flet.splash]
-color = "#0F0F0F"
+color = "#F4F6F9"
 dark_color = "#0F0F0F"
 android = true

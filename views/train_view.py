@@ -8,6 +8,7 @@ import flet as ft
 
 from models.workout_models import Ficha
 from services.workout_service import (
+    atualizar_nota_exercicio,
     excluir_sessao,
     finalizar_sessao,
     iniciar_sessao,
@@ -18,21 +19,13 @@ from services.workout_service import (
     obter_ultima_execucao_exercicio,
     registrar_serie,
     registrar_treino_muscular_manual,
+    verificar_recorde_serie,
 )
-from views.routines_view import (
-    CARD_BG,
-    DANGER_RED,
-    DARK_BG,
-    ORCELA_BLUE,
-    ORCELA_BORDER_GLOW,
-    ORCELA_BORDER_HIGHLIGHT,
-    ORCELA_DARK_SURFACE,
-    PURE_WHITE,
-    SURFACE_BORDER,
-    TEXT_MUTED,
-    construir_borda_input,
-    construir_logo_p4,
-    construir_sombra_orcela,
+from core.theme import (
+    build_card_shadow,
+    build_input_border,
+    build_logo_p4,
+    get_palette,
 )
 
 TIPOS_SERIE = [
@@ -54,6 +47,7 @@ def _extrair_reps_padrao(reps_alvo: str) -> int:
 
 def build_train_view(page: ft.Page) -> ft.Control:
     """Constrói a view modular de Execução de Treino, Registro Manual e Histórico."""
+    pal = get_palette(page)
     sessao_ativa_id: int | None = None
     sessao_data_inicio: datetime | None = None
     ficha_ativa: Ficha | None = None
@@ -77,34 +71,34 @@ def build_train_view(page: ft.Page) -> ft.Control:
         "00:00:00",
         size=13,
         weight=ft.FontWeight.W_900,
-        color=PURE_WHITE,
+        color=pal.text,
     )
 
     txt_cronometro = ft.Text(
         "Descanso: Pronto",
         size=13,
         weight=ft.FontWeight.BOLD,
-        color=PURE_WHITE,
+        color=pal.text,
     )
     barra_progresso_timer = ft.ProgressBar(
         value=0.0,
-        color=ORCELA_BLUE,
-        bgcolor=SURFACE_BORDER,
+        color=pal.primary,
+        bgcolor=pal.border,
         bar_height=8,
         border_radius=ft.BorderRadius.all(10),
     )
 
     tf_notas_sessao = ft.TextField(
         label="Notas do treino (opcional)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
     tf_fc_ativo = ft.TextField(
         label="FC Média (bpm)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -112,8 +106,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
         label="Calorias (kcal)",
         hint_text="Ex: 420 (opcional)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -121,8 +115,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
         label="RPE (1-10)",
         value="8",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=95,
     )
@@ -131,16 +125,16 @@ def build_train_view(page: ft.Page) -> ft.Control:
     dd_ficha_manual = ft.Dropdown(
         label="Ficha Realizada (ou Treino Livre)",
         value="0",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         expand=True,
     )
     tf_duracao_manual = ft.TextField(
         label="Duração (min)",
         value="55",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -148,16 +142,16 @@ def build_train_view(page: ft.Page) -> ft.Control:
         label="Calorias (kcal)",
         hint_text="Ex: 420 (opcional)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_fc_manual = ft.TextField(
         label="FC Média (bpm)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -165,15 +159,15 @@ def build_train_view(page: ft.Page) -> ft.Control:
         label="RPE (1-10)",
         value="8",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_notas_manual = ft.TextField(
         label="Notas / Observações (opcional)",
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
     )
 
@@ -182,10 +176,10 @@ def build_train_view(page: ft.Page) -> ft.Control:
             ft.SnackBar(
                 content=ft.Text(
                     mensagem,
-                    color=PURE_WHITE,
+                    color=pal.on_primary,
                     weight=ft.FontWeight.BOLD,
                 ),
-                bgcolor=DANGER_RED if erro else ORCELA_BLUE,
+                bgcolor=pal.danger if erro else pal.primary,
             )
         )
 
@@ -232,7 +226,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
             while timer_segundos_restantes > 0 and timer_token == meu_token:
                 mins, segs = divmod(timer_segundos_restantes, 60)
                 txt_cronometro.value = f"Descanso Ativo: {mins:02d}:{segs:02d}"
-                txt_cronometro.color = ORCELA_BLUE
+                txt_cronometro.color = pal.primary
                 barra_progresso_timer.value = timer_segundos_restantes / total
                 try:
                     page.update()
@@ -244,7 +238,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
             if timer_token == meu_token:
                 timer_rodando = False
                 txt_cronometro.value = "Descanso finalizado! Próxima série!"
-                txt_cronometro.color = PURE_WHITE
+                txt_cronometro.color = pal.text
                 barra_progresso_timer.value = 0.0
                 try:
                     page.update()
@@ -259,7 +253,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
         timer_rodando = False
         timer_segundos_restantes = 0
         txt_cronometro.value = "Descanso: Pronto"
-        txt_cronometro.color = PURE_WHITE
+        txt_cronometro.color = pal.text
         barra_progresso_timer.value = 0.0
         if atualizar_pagina:
             page.update()
@@ -269,22 +263,22 @@ def build_train_view(page: ft.Page) -> ft.Control:
     ) -> ft.Container:
         return ft.Container(
             expand=True,
-            bgcolor=CARD_BG,
-            border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-            shadow=construir_sombra_orcela(),
+            bgcolor=pal.card,
+            border=ft.Border.all(1, pal.border),
+            shadow=build_card_shadow(pal),
             border_radius=12,
             padding=14,
             content=ft.Column(
                 spacing=6,
                 controls=[
-                    ft.Icon(icone, color=ORCELA_BLUE, size=22),
+                    ft.Icon(icone, color=pal.primary, size=22),
                     ft.Text(
                         valor,
                         size=22,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
-                    ft.Text(titulo, size=12, color=TEXT_MUTED),
+                    ft.Text(titulo, size=12, color=pal.text_muted),
                 ],
             ),
         )
@@ -359,8 +353,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
         for sigla_titulo, desc_txt in itens_legenda:
             controles_legenda.append(
                 ft.Container(
-                    bgcolor=DARK_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+                    bgcolor=pal.surface,
+                    border=ft.Border.all(1, pal.border),
                     border_radius=8,
                     padding=10,
                     content=ft.Column(
@@ -370,12 +364,12 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                 sigla_titulo,
                                 size=13,
                                 weight=ft.FontWeight.BOLD,
-                                color=ORCELA_BLUE,
+                                color=pal.primary,
                             ),
                             ft.Text(
                                 desc_txt,
                                 size=12,
-                                color=PURE_WHITE,
+                                color=pal.text,
                             ),
                         ],
                     ),
@@ -383,23 +377,23 @@ def build_train_view(page: ft.Page) -> ft.Control:
             )
 
         dlg_info = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_GLOW)
+                radius=14, side=ft.BorderSide(width=1, color=pal.border)
             ),
             title=ft.Row(
                 spacing=8,
                 controls=[
                     ft.Icon(
                         ft.Icons.INFO_OUTLINE_ROUNDED,
-                        color=ORCELA_BLUE,
+                        color=pal.primary,
                         size=22,
                     ),
                     ft.Text(
                         "Tipos de Série",
                         size=17,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
                 ],
             ),
@@ -440,8 +434,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
         for titulo_rir, desc_rir in itens_rir:
             controles_rir.append(
                 ft.Container(
-                    bgcolor=DARK_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+                    bgcolor=pal.surface,
+                    border=ft.Border.all(1, pal.border),
                     border_radius=8,
                     padding=10,
                     content=ft.Column(
@@ -451,12 +445,12 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                 titulo_rir,
                                 size=13,
                                 weight=ft.FontWeight.BOLD,
-                                color=ORCELA_BLUE,
+                                color=pal.primary,
                             ),
                             ft.Text(
                                 desc_rir,
                                 size=12,
-                                color=PURE_WHITE,
+                                color=pal.text,
                             ),
                         ],
                     ),
@@ -464,23 +458,23 @@ def build_train_view(page: ft.Page) -> ft.Control:
             )
 
         dlg_rir = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_GLOW)
+                radius=14, side=ft.BorderSide(width=1, color=pal.border)
             ),
             title=ft.Row(
                 spacing=8,
                 controls=[
                     ft.Icon(
                         ft.Icons.INFO_OUTLINE_ROUNDED,
-                        color=ORCELA_BLUE,
+                        color=pal.primary,
                         size=22,
                     ),
                     ft.Text(
                         "O que é RIR (Repetições na Reserva)?",
                         size=15,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                         expand=True,
                     ),
                 ],
@@ -525,20 +519,20 @@ def build_train_view(page: ft.Page) -> ft.Control:
             descartar_sessao_ativa()
 
         dlg_cancelar = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
-                radius=14, side=ft.BorderSide(width=1, color=ORCELA_BORDER_GLOW)
+                radius=14, side=ft.BorderSide(width=1, color=pal.border)
             ),
             title=ft.Text(
                 "Cancelar Sessão Ativa?",
                 size=16,
                 weight=ft.FontWeight.BOLD,
-                color=PURE_WHITE,
+                color=pal.text,
             ),
             content=ft.Text(
                 f"Você já registrou {len(series_concluidas)} série(s) neste treino. Deseja descartar o progresso e sair?",
                 size=13,
-                color=TEXT_MUTED,
+                color=pal.text_muted,
             ),
             actions=[
                 ft.TextButton(
@@ -547,8 +541,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Button(
                     content="Descartar Treino",
-                    bgcolor=DANGER_RED,
-                    color=PURE_WHITE,
+                    bgcolor=pal.danger,
+                    color=pal.on_primary,
                     on_click=_confirmar_descarte,
                 ),
             ],
@@ -585,24 +579,24 @@ def build_train_view(page: ft.Page) -> ft.Control:
             concluir_treino_ativo()
 
         dlg_finalizar = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
                 radius=14,
-                side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT),
+                side=ft.BorderSide(width=1, color=pal.primary_border),
             ),
             title=ft.Row(
                 spacing=8,
                 controls=[
                     ft.Icon(
                         ft.Icons.CHECK_CIRCLE_ROUNDED,
-                        color=ORCELA_BLUE,
+                        color=pal.primary,
                         size=22,
                     ),
                     ft.Text(
                         "Resumo de Intensidade da Sessão",
                         size=15,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                         expand=True,
                     ),
                 ],
@@ -633,8 +627,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 ft.Button(
                     content="CONFIRMAR E SALVAR TREINO",
                     icon=ft.Icons.CHECK_CIRCLE_ROUNDED,
-                    bgcolor=ORCELA_BLUE,
-                    color=PURE_WHITE,
+                    bgcolor=pal.primary,
+                    color=pal.on_primary,
                     style=ft.ButtonStyle(
                         shape=ft.RoundedRectangleBorder(radius=10),
                     ),
@@ -737,8 +731,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
             text_align=ft.TextAlign.CENTER,
             content_padding=ft.Padding.symmetric(horizontal=4, vertical=8),
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(6.0),
-            color=PURE_WHITE,
+            border=build_input_border(pal, 6.0),
+            color=pal.text,
             text_size=13,
         )
         tf_reps = ft.TextField(
@@ -748,8 +742,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
             text_align=ft.TextAlign.CENTER,
             content_padding=ft.Padding.symmetric(horizontal=4, vertical=8),
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(6.0),
-            color=PURE_WHITE,
+            border=build_input_border(pal, 6.0),
+            color=pal.text,
             text_size=13,
         )
         tf_rir = ft.TextField(
@@ -759,8 +753,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
             text_align=ft.TextAlign.CENTER,
             content_padding=ft.Padding.symmetric(horizontal=4, vertical=8),
             keyboard_type=ft.KeyboardType.NUMBER,
-            border=construir_borda_input(6.0),
-            color=PURE_WHITE,
+            border=build_input_border(pal, 6.0),
+            color=pal.text,
             text_size=13,
         )
         tipo_atual = (
@@ -770,7 +764,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
             tipo_atual,
             size=14,
             weight=ft.FontWeight.BOLD,
-            color=ORCELA_BLUE,
+            color=pal.primary,
         )
 
         def selecionar_tipo_serie(novo_cod: str) -> None:
@@ -786,8 +780,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
             content=ft.Container(
                 width=46,
                 height=38,
-                bgcolor="#141414",
-                border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+                bgcolor=pal.surface,
+                border=ft.Border.all(1, pal.border),
                 border_radius=8,
                 alignment=ft.Alignment.CENTER,
                 content=txt_tipo_selecionado,
@@ -798,7 +792,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         desc_item,
                         size=13,
                         weight=ft.FontWeight.W_500,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
                     on_click=lambda _, c=cod_item: selecionar_tipo_serie(c),
                 )
@@ -813,17 +807,30 @@ def build_train_view(page: ft.Page) -> ft.Control:
             icon=ft.Icons.CHECK_CIRCLE_ROUNDED
             if ja_concluida
             else ft.Icons.CHECK_CIRCLE_OUTLINE_ROUNDED,
-            icon_color=ORCELA_BLUE if ja_concluida else TEXT_MUTED,
+            icon_color=pal.primary if ja_concluida else pal.text_muted,
             icon_size=20,
-            width=36,
-            height=36,
+            width=34,
+            height=34,
             tooltip="Registrar Série",
         )
 
+        badge_pr = ft.Container(
+            visible=False,
+            bgcolor=pal.warning,
+            border_radius=5,
+            padding=ft.Padding.symmetric(horizontal=5, vertical=2),
+            content=ft.Text(
+                "PR",
+                size=10,
+                weight=ft.FontWeight.BOLD,
+                color=pal.on_primary,
+            ),
+        )
+
         linha_container = ft.Container(
-            bgcolor=ORCELA_DARK_SURFACE if ja_concluida else DARK_BG,
+            bgcolor=pal.primary_surface if ja_concluida else pal.surface,
             border=ft.Border.all(
-                1, ORCELA_BLUE if ja_concluida else ORCELA_BORDER_GLOW
+                1, pal.primary if ja_concluida else pal.border
             ),
             border_radius=8,
             padding=ft.Padding.symmetric(horizontal=6, vertical=6),
@@ -860,7 +867,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 notificar("Verifique os valores numéricos de carga e reps.", erro=True)
                 return
 
-            registrar_serie(
+            serie_salva = registrar_serie(
                 sessao_id=sessao_ativa_id,
                 exercicio_id=exercicio_id,
                 numero_serie=numero_serie,
@@ -869,11 +876,35 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 rir=rir_val,
                 tipo_serie=tipo_atual,
             )
+            info_pr = verificar_recorde_serie(
+                exercicio_id=exercicio_id,
+                carga_kg=carga_val,
+                reps=reps_val,
+                serie_atual_id=serie_salva.id,
+            )
+            eh_pr_carga = bool(info_pr.get("eh_pr_carga"))
+            eh_pr_1rm = bool(info_pr.get("eh_pr_1rm"))
+            if eh_pr_carga or eh_pr_1rm:
+                badge_pr.bgcolor = pal.warning if eh_pr_carga else pal.primary
+                badge_pr.visible = True
+                page.show_dialog(
+                    ft.SnackBar(
+                        bgcolor=pal.card,
+                        content=ft.Text(
+                            f"Novo Recorde: {carga_val:g} kg (1RM est. {info_pr['um_rm_atual']:.1f} kg)",
+                            color=pal.text,
+                            weight=ft.FontWeight.BOLD,
+                        ),
+                    )
+                )
+            else:
+                badge_pr.visible = False
+
             series_concluidas.add(chave_serie)
             btn_check.icon = ft.Icons.CHECK_CIRCLE_ROUNDED
-            btn_check.icon_color = ORCELA_BLUE
-            linha_container.bgcolor = ORCELA_DARK_SURFACE
-            linha_container.border = ft.Border.all(1, ORCELA_BLUE)
+            btn_check.icon_color = pal.primary
+            linha_container.bgcolor = pal.primary_surface
+            linha_container.border = ft.Border.all(1, pal.primary)
             disparar_cronometro(descanso_segundos)
             page.update()
             if hasattr(page, "run_task"):
@@ -893,14 +924,18 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     f"#{numero_serie}",
                     size=12,
                     weight=ft.FontWeight.BOLD,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     width=22,
                 ),
                 seletor_tipo,
                 tf_carga,
                 tf_reps,
                 tf_rir,
-                btn_check,
+                ft.Row(
+                    spacing=2,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[badge_pr, btn_check],
+                ),
             ],
         )
         return linha_container
@@ -925,7 +960,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     spacing=4,
                     controls=[
-                        ft.Text("Série", size=11, color=TEXT_MUTED, width=28),
+                        ft.Text("Série", size=11, color=pal.text_muted, width=28),
                         ft.GestureDetector(
                             on_tap=abrir_legenda_tipos_serie,
                             content=ft.Container(
@@ -939,12 +974,12 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                             "Tipo",
                                             size=11,
                                             weight=ft.FontWeight.BOLD,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                         ),
                                         ft.Icon(
                                             ft.Icons.INFO_OUTLINE_ROUNDED,
                                             size=14,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                         ),
                                     ],
                                 ),
@@ -953,14 +988,14 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         ft.Text(
                             "Carga (kg)",
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                             expand=True,
                             text_align=ft.TextAlign.CENTER,
                         ),
                         ft.Text(
                             "Reps",
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                             expand=True,
                             text_align=ft.TextAlign.CENTER,
                         ),
@@ -978,12 +1013,12 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                             "RIR",
                                             size=11,
                                             weight=ft.FontWeight.BOLD,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                         ),
                                         ft.Icon(
                                             ft.Icons.INFO_OUTLINE_ROUNDED,
                                             size=14,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                         ),
                                     ],
                                 ),
@@ -992,7 +1027,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         ft.Text(
                             "OK",
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                             width=36,
                             text_align=ft.TextAlign.CENTER,
                         ),
@@ -1027,11 +1062,114 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     )
                 )
 
+            def _criar_controles_nota_exercicio(ex_obj: Any) -> tuple[ft.IconButton, ft.Container]:
+                nota_inicial = (getattr(ex_obj, "nota_fixa", None) or "").strip()
+                txt_nota = ft.Text(
+                    nota_inicial,
+                    size=12,
+                    color=pal.text_muted,
+                    max_lines=3,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                )
+                banner = ft.Container(
+                    visible=bool(nota_inicial),
+                    bgcolor=pal.surface,
+                    border=ft.Border.all(1, pal.border),
+                    border_radius=8,
+                    padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                    content=ft.Row(
+                        spacing=6,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.STICKY_NOTE_2_OUTLINED,
+                                size=14,
+                                color=pal.primary,
+                            ),
+                            ft.Container(expand=True, content=txt_nota),
+                        ],
+                    ),
+                )
+                btn_nota = ft.IconButton(
+                    icon=ft.Icons.STICKY_NOTE_2_OUTLINED,
+                    icon_size=18,
+                    width=32,
+                    height=32,
+                    icon_color=pal.primary if nota_inicial else pal.text_muted,
+                    tooltip="Nota fixa do exercício",
+                )
+
+                def _abrir_dialogo_nota(_: Any = None) -> None:
+                    tf_nota = ft.TextField(
+                        value=(getattr(ex_obj, "nota_fixa", None) or ""),
+                        hint_text="Ex: Banco no furo 3, pegada neutra...",
+                        multiline=True,
+                        min_lines=2,
+                        max_lines=4,
+                        border=build_input_border(pal),
+                        color=pal.text,
+                        text_size=13,
+                    )
+
+                    def _salvar_nota(_: Any = None) -> None:
+                        novo_texto = (tf_nota.value or "").strip()
+                        atualizar_nota_exercicio(ex_obj.id, novo_texto)
+                        ex_obj.nota_fixa = novo_texto if novo_texto else None
+                        txt_nota.value = novo_texto
+                        banner.visible = bool(novo_texto)
+                        btn_nota.icon_color = (
+                            pal.primary if novo_texto else pal.text_muted
+                        )
+                        try:
+                            page.pop_dialog()
+                        except Exception:
+                            pass
+                        page.update()
+
+                    dlg_nota = ft.AlertDialog(
+                        bgcolor=pal.card,
+                        shape=ft.RoundedRectangleBorder(
+                            radius=14,
+                            side=ft.BorderSide(width=1, color=pal.primary_border),
+                        ),
+                        title=ft.Text(
+                            f"Nota Fixa - {ex_obj.nome}",
+                            size=15,
+                            weight=ft.FontWeight.BOLD,
+                            color=pal.text,
+                        ),
+                        content=ft.Container(
+                            width=320,
+                            content=tf_nota,
+                        ),
+                        actions=[
+                            ft.TextButton(
+                                content="Cancelar",
+                                on_click=lambda _: page.pop_dialog(),
+                            ),
+                            ft.Button(
+                                content="Salvar",
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
+                                on_click=_salvar_nota,
+                            ),
+                        ],
+                    )
+                    page.show_dialog(dlg_nota)
+
+                btn_nota.on_click = _abrir_dialogo_nota
+                banner.on_click = _abrir_dialogo_nota
+                return btn_nota, banner
+
+            btn_nota_ex, banner_nota_ex = _criar_controles_nota_exercicio(
+                item.exercicio
+            )
+
             blocos_exercicios.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.border),
+                    shadow=build_card_shadow(pal),
                     border_radius=14,
                     padding=14,
                     content=ft.Column(
@@ -1039,6 +1177,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         controls=[
                             ft.Row(
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                spacing=4,
                                 controls=[
                                     ft.Column(
                                         spacing=2,
@@ -1048,17 +1188,18 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                                 f"{item.ordem}. {item.exercicio.nome}",
                                                 size=15,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=PURE_WHITE,
+                                                color=pal.text,
                                             ),
                                             ft.Text(
                                                 txt_historico,
                                                 size=11,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                             ),
                                         ],
                                     ),
+                                    btn_nota_ex,
                                     ft.Container(
-                                        bgcolor=ORCELA_DARK_SURFACE,
+                                        bgcolor=pal.primary_surface,
                                         padding=ft.Padding.symmetric(
                                             horizontal=8, vertical=4
                                         ),
@@ -1066,13 +1207,14 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                         content=ft.Text(
                                             f"{item.series_alvo}x {item.reps_alvo}",
                                             size=11,
-                                            color=PURE_WHITE,
+                                            color=pal.primary,
                                             weight=ft.FontWeight.BOLD,
                                         ),
                                     ),
                                 ],
                             ),
-                            ft.Divider(height=1, color=SURFACE_BORDER),
+                            banner_nota_ex,
+                            ft.Divider(height=1, color=pal.border),
                             ft.Column(spacing=6, controls=linhas_series),
                         ],
                     ),
@@ -1083,8 +1225,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
             ft.Button(
                 content="FINALIZAR TREINO",
                 icon=ft.Icons.CHECK_CIRCLE_ROUNDED,
-                bgcolor=ORCELA_BLUE,
-                color=PURE_WHITE,
+                bgcolor=pal.primary,
+                color=pal.on_primary,
                 width=float("inf"),
                 style=ft.ButtonStyle(
                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -1094,9 +1236,9 @@ def build_train_view(page: ft.Page) -> ft.Control:
         ]
 
         painel_topo_fixo = ft.Container(
-            bgcolor=CARD_BG,
-            border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-            shadow=construir_sombra_orcela(),
+            bgcolor=pal.card,
+            border=ft.Border.all(1, pal.primary_border),
+            shadow=build_card_shadow(pal),
             border_radius=14,
             padding=12,
             animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_OUT),
@@ -1111,8 +1253,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         controls=[
                             ft.IconButton(
                                 icon=ft.Icons.ARROW_BACK_ROUNDED,
-                                icon_color=PURE_WHITE,
-                                bgcolor=ORCELA_DARK_SURFACE,
+                                icon_color=pal.text,
+                                bgcolor=pal.primary_surface,
                                 width=36,
                                 height=36,
                                 icon_size=18,
@@ -1127,20 +1269,20 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                         ficha_ativa.nome,
                                         size=15,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         max_lines=1,
                                         overflow=ft.TextOverflow.ELLIPSIS,
                                     ),
                                     ft.Text(
                                         "Sessão em andamento",
                                         size=11,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                     ),
                                 ],
                             ),
                             ft.Container(
-                                bgcolor=ORCELA_DARK_SURFACE,
-                                border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
+                                bgcolor=pal.primary_surface,
+                                border=ft.Border.all(1, pal.primary_border),
                                 padding=ft.Padding.symmetric(
                                     horizontal=10, vertical=6
                                 ),
@@ -1151,7 +1293,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                     controls=[
                                         ft.Icon(
                                             ft.Icons.SCHEDULE_ROUNDED,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                             size=15,
                                         ),
                                         txt_tempo_total_treino,
@@ -1160,7 +1302,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                             ),
                         ],
                     ),
-                    ft.Divider(height=1, color=SURFACE_BORDER),
+                    ft.Divider(height=1, color=pal.border),
                     ft.Column(
                         spacing=6,
                         controls=[
@@ -1174,7 +1316,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                         controls=[
                                             ft.Icon(
                                                 ft.Icons.TIMER_ROUNDED,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                                 size=18,
                                             ),
                                             txt_cronometro,
@@ -1240,14 +1382,14 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         ft.Text(
                             f"{item.ordem}. {item.exercicio.nome}",
                             size=13,
-                            color=PURE_WHITE,
+                            color=pal.text,
                             weight=ft.FontWeight.W_500,
                             expand=True,
                         ),
                         ft.Text(
                             f"{item.series_alvo}x {item.reps_alvo} ({item.descanso_segundos}s)",
                             size=12,
-                            color=ORCELA_BLUE,
+                            color=pal.primary,
                         ),
                     ],
                 )
@@ -1256,9 +1398,9 @@ def build_train_view(page: ft.Page) -> ft.Control:
 
             cards_fichas.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=14,
                     padding=16,
                     content=ft.Column(
@@ -1273,11 +1415,11 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                         ficha.nome,
                                         size=16,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         expand=True,
                                     ),
                                     ft.Container(
-                                        bgcolor=ORCELA_DARK_SURFACE,
+                                        bgcolor=pal.primary_surface,
                                         padding=ft.Padding.symmetric(
                                             horizontal=8, vertical=4
                                         ),
@@ -1285,7 +1427,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                         content=ft.Text(
                                             f"{len(ficha.itens)} exercícios",
                                             size=11,
-                                            color=ORCELA_BLUE,
+                                            color=pal.primary,
                                             weight=ft.FontWeight.BOLD,
                                         ),
                                     ),
@@ -1294,16 +1436,16 @@ def build_train_view(page: ft.Page) -> ft.Control:
                             ft.Text(
                                 ficha.descricao or "Sem descrição",
                                 size=12,
-                                color=TEXT_MUTED,
+                                color=pal.text_muted,
                             ),
-                            ft.Divider(height=1, color=SURFACE_BORDER),
+                            ft.Divider(height=1, color=pal.border),
                             ft.Column(spacing=6, controls=itens_preview),
                             ft.Container(height=4),
                             ft.Button(
                                 content="INICIAR SESSÃO",
                                 icon=ft.Icons.PLAY_ARROW_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -1319,30 +1461,30 @@ def build_train_view(page: ft.Page) -> ft.Control:
         if not historico_sessoes:
             cards_historico.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.border),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=16,
                     content=ft.Text(
                         "Nenhum treino muscular concluído ainda. Inicie uma sessão acima ou use 'Registrar Treino Manual'.",
                         size=12,
-                        color=TEXT_MUTED,
+                        color=pal.text_muted,
                     ),
                 )
             )
         else:
             def _construir_pilula_badge(texto: str) -> ft.Container:
                 return ft.Container(
-                    bgcolor=ORCELA_DARK_SURFACE,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
+                    bgcolor=pal.primary_surface,
+                    border=ft.Border.all(1, pal.primary_border),
                     padding=ft.Padding.symmetric(horizontal=8, vertical=3),
                     border_radius=6,
                     content=ft.Text(
                         texto,
                         size=11,
                         weight=ft.FontWeight.BOLD,
-                        color=ORCELA_BLUE,
+                        color=pal.primary,
                     ),
                 )
 
@@ -1367,7 +1509,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         ft.Text(
                             f"Volume: {hs['tonelagem_kg']:.0f} kg",
                             size=12,
-                            color=ORCELA_BLUE,
+                            color=pal.primary,
                             weight=ft.FontWeight.BOLD,
                         )
                     )
@@ -1375,7 +1517,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     ft.Text(
                         f"{hs['total_series']} séries • {hs['calorias_estimadas']} kcal ({kcal_min:.1f} kcal/min)",
                         size=12,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     )
                 )
 
@@ -1393,20 +1535,20 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                         str(hs["nome_ficha"]),
                                         size=16,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         max_lines=2,
                                         overflow=ft.TextOverflow.ELLIPSIS,
                                     ),
                                     ft.Text(
                                         f"{hs['data_fmt']} • {hs['duracao_fmt']}",
                                         size=12,
-                                        color=TEXT_MUTED,
+                                        color=pal.text_muted,
                                     ),
                                 ],
                             ),
                             ft.IconButton(
                                 icon=ft.Icons.DELETE_OUTLINE_ROUNDED,
-                                icon_color=DANGER_RED,
+                                icon_color=pal.danger,
                                 icon_size=20,
                                 tooltip="Excluir treino",
                                 on_click=lambda _, sid=hs["id"]: remover_sessao_historico(
@@ -1434,7 +1576,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         ft.Text(
                             " | ".join(hs["resumo_exercicios"]),
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         )
                     )
                 if hs["notas"]:
@@ -1442,15 +1584,15 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         ft.Text(
                             f"Nota: {hs['notas']}",
                             size=11,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         )
                     )
 
                 cards_historico.append(
                     ft.Container(
-                        bgcolor=CARD_BG,
-                        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                        shadow=construir_sombra_orcela(),
+                        bgcolor=pal.card,
+                        border=ft.Border.all(1, pal.border),
+                        shadow=build_card_shadow(pal),
                         border_radius=12,
                         padding=14,
                         animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_OUT),
@@ -1469,11 +1611,11 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         spacing=2,
                         expand=True,
                         controls=[
-                            construir_logo_p4(),
+                            build_logo_p4(pal),
                             ft.Text(
                                 "Treino & Histórico",
                                 size=12,
-                                color=TEXT_MUTED,
+                                color=pal.text_muted,
                             ),
                         ],
                     ),
@@ -1482,7 +1624,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                             "Registrar Treino Manual",
                             size=12,
                             weight=ft.FontWeight.W_600,
-                            color=ORCELA_BLUE,
+                            color=pal.primary,
                         ),
                         icon=ft.Icons.ADD_ROUNDED,
                         style=ft.ButtonStyle(
@@ -1517,9 +1659,9 @@ def build_train_view(page: ft.Page) -> ft.Control:
         if form_manual_visivel:
             controles_topo.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=14,
                     padding=16,
                     content=ft.Column(
@@ -1532,12 +1674,12 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                         "Registrar Treino Muscular Manual",
                                         size=15,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         expand=True,
                                     ),
                                     ft.IconButton(
                                         icon=ft.Icons.CLOSE_ROUNDED,
-                                        icon_color=TEXT_MUTED,
+                                        icon_color=pal.text_muted,
                                         on_click=alternar_form_manual,
                                     ),
                                 ],
@@ -1561,8 +1703,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
                             ft.Button(
                                 content="SALVAR TREINO MANUAL",
                                 icon=ft.Icons.CHECK_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -1580,14 +1722,14 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 "PRONTO PARA TREINAR",
                 size=13,
                 weight=ft.FontWeight.BOLD,
-                color=TEXT_MUTED,
+                color=pal.text_muted,
             ),
             *cards_fichas,
             ft.Text(
                 "HISTÓRICO DE TREINOS MUSCULARES",
                 size=13,
                 weight=ft.FontWeight.BOLD,
-                color=TEXT_MUTED,
+                color=pal.text_muted,
             ),
             *cards_historico,
         ]
@@ -1631,7 +1773,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
             padding=ft.Padding.symmetric(horizontal=22, vertical=16),
             border_radius=20,
             gradient=ft.LinearGradient(
-                colors=["#1A1A1A", "#002B5C", "#1A1A1A"],
+                colors=[pal.card, pal.primary_surface, pal.card],
             ),
             border=ft.Border.all(2, "#FFD600"),
             shadow=ft.BoxShadow(
@@ -1666,7 +1808,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         style=ft.TextStyle(
                             color="#FFD600",
                             shadow=ft.BoxShadow(
-                                color=ORCELA_BLUE,
+                                color=pal.primary,
                                 blur_radius=18,
                                 spread_radius=2,
                             ),
@@ -1696,13 +1838,13 @@ def build_train_view(page: ft.Page) -> ft.Control:
                         "TREINO CONCLUÍDO!",
                         size=20,
                         weight=ft.FontWeight.W_900,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
                     ft.Text(
                         ficha_txt,
                         size=13,
                         weight=ft.FontWeight.BOLD,
-                        color=ORCELA_BLUE,
+                        color=pal.primary,
                     ),
                 ],
             ),
@@ -1716,9 +1858,9 @@ def build_train_view(page: ft.Page) -> ft.Control:
             offset_x_inicial: float,
         ) -> ft.Container:
             return ft.Container(
-                bgcolor=CARD_BG,
-                border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                shadow=construir_sombra_orcela(),
+                bgcolor=pal.card,
+                border=ft.Border.all(1, pal.primary_border),
+                shadow=build_card_shadow(pal),
                 border_radius=14,
                 padding=ft.Padding.symmetric(horizontal=12, vertical=12),
                 opacity=0.0,
@@ -1733,7 +1875,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     spacing=8,
                     controls=[
                         ft.Container(
-                            bgcolor=ORCELA_DARK_SURFACE,
+                            bgcolor=pal.primary_surface,
                             padding=8,
                             border_radius=10,
                             content=ft.Icon(
@@ -1744,7 +1886,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                             rotulo,
                             size=12,
                             weight=ft.FontWeight.BOLD,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                             expand=True,
                             max_lines=2,
                             overflow=ft.TextOverflow.ELLIPSIS,
@@ -1753,7 +1895,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                             valor,
                             size=17,
                             weight=ft.FontWeight.W_900,
-                            color=PURE_WHITE,
+                            color=pal.text,
                         ),
                     ],
                 ),
@@ -1763,7 +1905,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
             "TEMPO TOTAL DE SESSÃO",
             dur_txt,
             ft.Icons.TIMER_ROUNDED,
-            ORCELA_BLUE,
+            pal.primary,
             -0.35,
         )
         pilula_volume = _criar_pilula_placar(
@@ -1790,8 +1932,8 @@ def build_train_view(page: ft.Page) -> ft.Control:
             content=ft.FilledButton(
                 content="RETORNAR AO DASHBOARD",
                 icon=ft.Icons.EMOJI_EVENTS_ROUNDED,
-                bgcolor=ORCELA_BLUE,
-                color=PURE_WHITE,
+                bgcolor=pal.primary,
+                color=pal.on_primary,
                 width=float("inf"),
                 style=ft.ButtonStyle(
                     padding=ft.Padding.symmetric(horizontal=20, vertical=14),
@@ -1868,7 +2010,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
         return [
             ft.Container(
                 expand=True,
-                bgcolor=DARK_BG,
+                bgcolor=pal.bg,
                 padding=ft.Padding.symmetric(horizontal=8, vertical=16),
                 alignment=ft.Alignment.CENTER,
                 content=ft.Column(

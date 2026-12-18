@@ -4,6 +4,7 @@ from sqlalchemy import func, select, text
 
 from core.database import Base, engine, get_db_session
 from models.cardio_models import SessaoCardio
+from models.config_models import AppConfig
 from models.nutrition_models import (
     CheckItemDiario,
     ItemChecklistNutri,
@@ -151,6 +152,7 @@ def init_db() -> None:
         LojaSuplemento,
         SuplementoEstoque,
         SessaoCardio,
+        AppConfig,
     )
     Base.metadata.create_all(bind=engine)
 
@@ -234,6 +236,17 @@ def init_db() -> None:
                 )
             )
 
+        colunas_exercicios = {
+            str(row[1])
+            for row in session.execute(
+                text("PRAGMA table_info(exercicios)")
+            ).all()
+        }
+        if "nota_fixa" not in colunas_exercicios:
+            session.execute(
+                text("ALTER TABLE exercicios ADD COLUMN nota_fixa TEXT")
+            )
+
         # Limpeza segura de eventual erro de digitação 'Desenvolvimento com Haleres'
         ex_errado = session.scalar(
             select(Exercicio).where(Exercicio.nome == "Desenvolvimento com Haleres")
@@ -261,6 +274,8 @@ def init_db() -> None:
                 session.delete(ex_errado)
             else:
                 ex_errado.nome = "Desenvolvimento com Halteres"
+        if session.get(AppConfig, "theme_mode") is None:
+            session.add(AppConfig(chave="theme_mode", valor="system"))
         session.flush()
         total_exercicios = session.scalar(select(func.count(Exercicio.id))) or 0
         if total_exercicios == 0:

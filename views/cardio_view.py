@@ -13,20 +13,11 @@ from services.cardio_service import (
     obter_resumo_cardio,
     registrar_sessao_cardio,
 )
-from views.routines_view import (
-    CARD_BG,
-    DANGER_RED,
-    DARK_BG,
-    ORCELA_BLUE,
-    ORCELA_BORDER_GLOW,
-    ORCELA_BORDER_HIGHLIGHT,
-    ORCELA_DARK_SURFACE,
-    PURE_WHITE,
-    SURFACE_BORDER,
-    TEXT_MUTED,
-    construir_borda_input,
-    construir_logo_p4,
-    construir_sombra_orcela,
+from core.theme import (
+    build_card_shadow,
+    build_input_border,
+    build_logo_p4,
+    get_palette,
 )
 
 ICONES_MODALIDADE: dict[str, ft.IconData] = {
@@ -42,6 +33,7 @@ ICONES_MODALIDADE: dict[str, ft.IconData] = {
 
 def build_cardio_view(page: ft.Page) -> ft.Control:
     """Constrói a view modular dedicada de Cardio & Corrida."""
+    pal = get_palette(page)
     cronometro_segundos: int = 0
     cronometro_rodando: bool = False
     cronometro_token: int = 0
@@ -59,10 +51,10 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             ft.SnackBar(
                 content=ft.Text(
                     mensagem,
-                    color=PURE_WHITE,
+                    color=pal.on_primary,
                     weight=ft.FontWeight.BOLD,
                 ),
-                bgcolor=DANGER_RED if erro else ORCELA_BLUE,
+                bgcolor=pal.danger if erro else pal.primary,
             )
         )
 
@@ -70,12 +62,12 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         "00:00",
         size=34,
         weight=ft.FontWeight.W_900,
-        color=PURE_WHITE,
+        color=pal.text,
     )
     txt_preview_vivo = ft.Text(
         "Pronto para iniciar",
         size=12,
-        color=TEXT_MUTED,
+        color=pal.text_muted,
     )
 
     modalidade_vivo_selecionada: str = "Corrida Rua"
@@ -85,7 +77,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         modalidade_vivo_selecionada,
         size=13,
         weight=ft.FontWeight.BOLD,
-        color=PURE_WHITE,
+        color=pal.text,
         expand=True,
         max_lines=1,
         overflow=ft.TextOverflow.ELLIPSIS,
@@ -93,14 +85,14 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
     txt_mod_vivo_sub = ft.Text(
         f"Modalidade ao Vivo • {TABELA_METS.get(modalidade_vivo_selecionada, 8.0):g} METs",
         size=11,
-        color=ORCELA_BLUE,
+        color=pal.primary,
     )
 
     txt_mod_manual_titulo = ft.Text(
         modalidade_manual_selecionada,
         size=13,
         weight=ft.FontWeight.BOLD,
-        color=PURE_WHITE,
+        color=pal.text,
         expand=True,
         max_lines=1,
         overflow=ft.TextOverflow.ELLIPSIS,
@@ -108,13 +100,13 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
     txt_mod_manual_sub = ft.Text(
         f"Modalidade • {TABELA_METS.get(modalidade_manual_selecionada, 8.0):g} METs",
         size=11,
-        color=ORCELA_BLUE,
+        color=pal.primary,
     )
 
     def _atualizar_previa_vivo() -> None:
         if cronometro_rodando:
             txt_preview_vivo.value = f"Em andamento • {modalidade_vivo_selecionada}"
-            txt_preview_vivo.color = ORCELA_BLUE
+            txt_preview_vivo.color = pal.primary
         elif aguardando_finalizacao_ao_vivo:
             try:
                 dist_v = float((tf_dist_vivo.value or "0").replace(",", "."))
@@ -130,7 +122,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             txt_preview_vivo.value = (
                 f"Prévia: Pace {pace_txt} • ~{prev['calorias_estimadas']} kcal"
             )
-            txt_preview_vivo.color = ORCELA_BLUE
+            txt_preview_vivo.color = pal.primary
 
     def abrir_modal_modalidade_cardio(modo: str) -> None:
         lista_filtrada = ft.ListView(
@@ -170,14 +162,14 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                     )
                     itens_lv.append(
                         ft.Container(
-                            bgcolor=ORCELA_DARK_SURFACE
+                            bgcolor=pal.primary_surface
                             if selecionado
-                            else DARK_BG,
+                            else pal.surface,
                             border=ft.Border.all(
                                 1,
-                                ORCELA_BLUE
+                                pal.primary
                                 if selecionado
-                                else ORCELA_BORDER_GLOW,
+                                else pal.border,
                             ),
                             border_radius=8,
                             padding=ft.Padding.symmetric(
@@ -191,7 +183,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                                 controls=[
                                     ft.Icon(
                                         icone_m,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                         size=20,
                                     ),
                                     ft.Column(
@@ -202,12 +194,12 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                                                 mod,
                                                 size=13,
                                                 weight=ft.FontWeight.BOLD,
-                                                color=PURE_WHITE,
+                                                color=pal.text,
                                             ),
                                             ft.Text(
                                                 f"Gasto energético: ~{met_v:g} METs",
                                                 size=11,
-                                                color=ORCELA_BLUE,
+                                                color=pal.primary,
                                                 weight=ft.FontWeight.W_500,
                                             ),
                                         ],
@@ -216,9 +208,9 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                                         ft.Icons.CHECK_CIRCLE_ROUNDED
                                         if selecionado
                                         else ft.Icons.CHEVRON_RIGHT_ROUNDED,
-                                        color=ORCELA_BLUE
+                                        color=pal.primary
                                         if selecionado
-                                        else TEXT_MUTED,
+                                        else pal.text_muted,
                                         size=18,
                                     ),
                                 ],
@@ -233,7 +225,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                         content=ft.Text(
                             "Nenhuma modalidade encontrada.",
                             size=12,
-                            color=TEXT_MUTED,
+                            color=pal.text_muted,
                         ),
                     )
                 )
@@ -243,8 +235,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             hint_text="Buscar modalidade...",
             autofocus=True,
             prefix_icon=ft.Icons.SEARCH_ROUNDED,
-            border=construir_borda_input(),
-            color=PURE_WHITE,
+            border=build_input_border(pal),
+            color=pal.text,
             text_size=13,
             content_padding=ft.Padding.symmetric(horizontal=12, vertical=10),
             on_change=lambda e: (
@@ -256,10 +248,10 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         _popular_modalidades("")
 
         dlg_mod = ft.AlertDialog(
-            bgcolor=CARD_BG,
+            bgcolor=pal.card,
             shape=ft.RoundedRectangleBorder(
                 radius=14,
-                side=ft.BorderSide(width=1, color=ORCELA_BORDER_HIGHLIGHT),
+                side=ft.BorderSide(width=1, color=pal.primary_border),
             ),
             title=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -268,11 +260,11 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                         "Selecionar Modalidade Cardio",
                         size=16,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
                     ft.IconButton(
                         icon=ft.Icons.CLOSE_ROUNDED,
-                        icon_color=TEXT_MUTED,
+                        icon_color=pal.text_muted,
                         width=32,
                         height=32,
                         icon_size=18,
@@ -296,8 +288,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
 
     btn_seletor_modalidade_vivo = ft.Container(
         expand=True,
-        bgcolor="#141414",
-        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+        bgcolor=pal.surface,
+        border=ft.Border.all(1, pal.border),
         border_radius=10,
         padding=ft.Padding.symmetric(horizontal=12, vertical=10),
         on_click=lambda _: abrir_modal_modalidade_cardio("vivo"),
@@ -308,7 +300,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             controls=[
                 ft.Icon(
                     ft.Icons.DIRECTIONS_RUN_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=20,
                 ),
                 ft.Column(
@@ -321,7 +313,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Icon(
                     ft.Icons.KEYBOARD_ARROW_DOWN_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=22,
                 ),
             ],
@@ -330,8 +322,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
 
     btn_seletor_modalidade_manual = ft.Container(
         expand=True,
-        bgcolor="#141414",
-        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
+        bgcolor=pal.surface,
+        border=ft.Border.all(1, pal.border),
         border_radius=10,
         padding=ft.Padding.symmetric(horizontal=12, vertical=10),
         on_click=lambda _: abrir_modal_modalidade_cardio("manual"),
@@ -342,7 +334,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             controls=[
                 ft.Icon(
                     ft.Icons.SEARCH_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=20,
                 ),
                 ft.Column(
@@ -355,7 +347,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                 ),
                 ft.Icon(
                     ft.Icons.KEYBOARD_ARROW_DOWN_ROUNDED,
-                    color=ORCELA_BLUE,
+                    color=pal.primary,
                     size=22,
                 ),
             ],
@@ -366,16 +358,16 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         label="Distância Percorrida (km)",
         value="5.0",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_fc_vivo = ft.TextField(
         label="FC Média (bpm)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=125,
     )
@@ -383,8 +375,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         label="RPE (1-10)",
         value="7",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=95,
     )
@@ -393,8 +385,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         label="Tempo (min)",
         value="30",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -402,16 +394,16 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         label="Distância (km)",
         value="5.0",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
     tf_fc_manual = ft.TextField(
         label="FC Média (opc)",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         expand=True,
     )
@@ -419,8 +411,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         label="RPE (1-10)",
         value="8",
         keyboard_type=ft.KeyboardType.NUMBER,
-        border=construir_borda_input(),
-        color=PURE_WHITE,
+        border=build_input_border(pal),
+        color=pal.text,
         text_size=13,
         width=100,
     )
@@ -435,7 +427,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             txt_display_cronometro.value = formatar_tempo_segundos(
                 cronometro_segundos
             )
-            txt_display_cronometro.color = ORCELA_BLUE
+            txt_display_cronometro.color = pal.primary
             try:
                 page.update()
             except Exception:
@@ -449,12 +441,12 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             txt_preview_vivo.value = (
                 f"Em andamento • {modalidade_vivo_selecionada}"
             )
-            txt_preview_vivo.color = ORCELA_BLUE
+            txt_preview_vivo.color = pal.primary
             if hasattr(page, "run_task"):
                 page.run_task(_loop_cronometro_async, cronometro_token)
         else:
             txt_preview_vivo.value = "Cronômetro pausado"
-            txt_preview_vivo.color = TEXT_MUTED
+            txt_preview_vivo.color = pal.text_muted
         renderizar(atualizar_pagina=True)
 
     def zerar_cronometro(_: Any = None) -> None:
@@ -464,9 +456,9 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         cronometro_segundos = 0
         aguardando_finalizacao_ao_vivo = False
         txt_display_cronometro.value = "00:00"
-        txt_display_cronometro.color = PURE_WHITE
+        txt_display_cronometro.color = pal.text
         txt_preview_vivo.value = "Pronto para iniciar"
-        txt_preview_vivo.color = TEXT_MUTED
+        txt_preview_vivo.color = pal.text_muted
         renderizar(atualizar_pagina=True)
 
     def abrir_finalizacao_vivo(_: Any = None) -> None:
@@ -491,7 +483,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         txt_preview_vivo.value = (
             f"Prévia: Pace {pace_txt} • ~{prev['calorias_estimadas']} kcal"
         )
-        txt_preview_vivo.color = ORCELA_BLUE
+        txt_preview_vivo.color = pal.primary
         renderizar(atualizar_pagina=True)
 
     def salvar_cardio_ao_vivo(_: Any = None) -> None:
@@ -561,23 +553,23 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
     ) -> ft.Container:
         return ft.Container(
             expand=True,
-            bgcolor=CARD_BG,
-            border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-            shadow=construir_sombra_orcela(),
+            bgcolor=pal.card,
+            border=ft.Border.all(1, pal.border),
+            shadow=build_card_shadow(pal),
             border_radius=12,
             padding=12,
             content=ft.Column(
                 spacing=4,
                 controls=[
-                    ft.Icon(icone, color=ORCELA_BLUE, size=20),
+                    ft.Icon(icone, color=pal.primary, size=20),
                     ft.Text(
                         valor,
                         size=17,
                         weight=ft.FontWeight.BOLD,
-                        color=PURE_WHITE,
+                        color=pal.text,
                     ),
-                    ft.Text(titulo, size=11, color=TEXT_MUTED),
-                    ft.Text(subtitulo, size=10, color=ORCELA_BLUE),
+                    ft.Text(titulo, size=11, color=pal.text_muted),
+                    ft.Text(subtitulo, size=10, color=pal.primary),
                 ],
             ),
         )
@@ -596,11 +588,11 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                         spacing=2,
                         expand=True,
                         controls=[
-                            construir_logo_p4(),
+                            build_logo_p4(pal),
                             ft.Text(
                                 "Cardio, Corrida & Condicionamento",
                                 size=12,
-                                color=TEXT_MUTED,
+                                color=pal.text_muted,
                             ),
                         ],
                     ),
@@ -643,9 +635,9 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
         if form_manual_visivel:
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.primary_border),
+                    shadow=build_card_shadow(pal),
                     border_radius=14,
                     padding=16,
                     content=ft.Column(
@@ -658,12 +650,12 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                                         "Registro Manual de Cardio",
                                         size=15,
                                         weight=ft.FontWeight.BOLD,
-                                        color=PURE_WHITE,
+                                        color=pal.text,
                                         expand=True,
                                     ),
                                     ft.IconButton(
                                         icon=ft.Icons.CLOSE_ROUNDED,
-                                        icon_color=TEXT_MUTED,
+                                        icon_color=pal.text_muted,
                                         on_click=alternar_form_manual,
                                     ),
                                 ],
@@ -680,8 +672,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                             ft.Button(
                                 content="SALVAR SESSÃO CARDIO",
                                 icon=ft.Icons.CHECK_ROUNDED,
-                                bgcolor=ORCELA_BLUE,
-                                color=PURE_WHITE,
+                                bgcolor=pal.primary,
+                                color=pal.on_primary,
                                 width=float("inf"),
                                 style=ft.ButtonStyle(
                                     shape=ft.RoundedRectangleBorder(radius=10),
@@ -703,21 +695,21 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                         "CRONÔMETRO AO VIVO",
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT_MUTED,
+                        color=pal.text_muted,
                         expand=True,
                     ),
                     ft.Icon(
                         ft.Icons.TIMER_ROUNDED,
-                        color=ORCELA_BLUE,
+                        color=pal.primary,
                         size=20,
                     ),
                 ],
             ),
             ft.Row(controls=[btn_seletor_modalidade_vivo]),
             ft.Container(
-                bgcolor=DARK_BG,
+                bgcolor=pal.surface,
                 border=ft.Border.all(
-                    1, ORCELA_BLUE if cronometro_rodando else ORCELA_BORDER_GLOW
+                    1, pal.primary if cronometro_rodando else pal.border
                 ),
                 border_radius=12,
                 padding=ft.Padding.symmetric(horizontal=16, vertical=12),
@@ -741,14 +733,14 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                                         if cronometro_rodando
                                         else ft.Icons.PLAY_CIRCLE_FILL_ROUNDED
                                     ),
-                                    icon_color=ORCELA_BLUE,
+                                    icon_color=pal.primary,
                                     icon_size=36,
                                     tooltip="Iniciar / Pausar",
                                     on_click=alternar_iniciar_pausar,
                                 ),
                                 ft.IconButton(
                                     icon=ft.Icons.RESTART_ALT_ROUNDED,
-                                    icon_color=TEXT_MUTED,
+                                    icon_color=pal.text_muted,
                                     tooltip="Zerar",
                                     on_click=zerar_cronometro,
                                 ),
@@ -769,8 +761,8 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                     ft.Button(
                         content="CONFIRMAR & SALVAR",
                         icon=ft.Icons.SAVE_ROUNDED,
-                        bgcolor=ORCELA_BLUE,
-                        color=PURE_WHITE,
+                        bgcolor=pal.primary,
+                        color=pal.on_primary,
                         width=float("inf"),
                         style=ft.ButtonStyle(
                             shape=ft.RoundedRectangleBorder(radius=10),
@@ -791,9 +783,9 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
 
         controles.append(
             ft.Container(
-                bgcolor=CARD_BG,
-                border=ft.Border.all(1, ORCELA_BORDER_HIGHLIGHT),
-                shadow=construir_sombra_orcela(),
+                bgcolor=pal.card,
+                border=ft.Border.all(1, pal.primary_border),
+                shadow=build_card_shadow(pal),
                 border_radius=14,
                 padding=16,
                 animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_OUT),
@@ -808,22 +800,22 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                 "HISTÓRICO DE SESSÕES AERÓBICAS",
                 size=12,
                 weight=ft.FontWeight.BOLD,
-                color=TEXT_MUTED,
+                color=pal.text_muted,
             )
         )
 
         if not historico:
             controles.append(
                 ft.Container(
-                    bgcolor=CARD_BG,
-                    border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                    shadow=construir_sombra_orcela(),
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.border),
+                    shadow=build_card_shadow(pal),
                     border_radius=12,
                     padding=18,
                     content=ft.Text(
                         "Nenhuma sessão de cardio registrada ainda. Use o Cronômetro ao Vivo ou 'Registrar Cardio'.",
                         size=12,
-                        color=TEXT_MUTED,
+                        color=pal.text_muted,
                     ),
                 )
             )
@@ -840,9 +832,9 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
 
                 controles.append(
                     ft.Container(
-                        bgcolor=CARD_BG,
-                        border=ft.Border.all(1, ORCELA_BORDER_GLOW),
-                        shadow=construir_sombra_orcela(),
+                        bgcolor=pal.card,
+                        border=ft.Border.all(1, pal.border),
+                        shadow=build_card_shadow(pal),
                         border_radius=12,
                         padding=14,
                         animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_OUT),
@@ -853,12 +845,12 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                             spacing=10,
                             controls=[
                                 ft.Container(
-                                    bgcolor=ORCELA_DARK_SURFACE,
+                                    bgcolor=pal.primary_surface,
                                     padding=10,
                                     border_radius=10,
                                     content=ft.Icon(
                                         icone_mod,
-                                        color=ORCELA_BLUE,
+                                        color=pal.primary,
                                         size=22,
                                     ),
                                 ),
@@ -873,13 +865,13 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                                                     sessao.modalidade,
                                                     size=14,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=PURE_WHITE,
+                                                    color=pal.text,
                                                     expand=True,
                                                 ),
                                                 ft.Text(
                                                     sessao.data.strftime("%d/%m %H:%M"),
                                                     size=11,
-                                                    color=TEXT_MUTED,
+                                                    color=pal.text_muted,
                                                 ),
                                             ],
                                         ),
@@ -889,26 +881,26 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
                                                 ft.Text(
                                                     f"{sessao.distancia_km:g} km • {tempo_str}",
                                                     size=12,
-                                                    color=PURE_WHITE,
+                                                    color=pal.text,
                                                 ),
                                                 ft.Text(
                                                     pace_badge,
                                                     size=12,
                                                     weight=ft.FontWeight.BOLD,
-                                                    color=ORCELA_BLUE,
+                                                    color=pal.primary,
                                                 ),
                                             ],
                                         ),
                                         ft.Text(
                                             f"{sessao.calorias_estimadas} kcal • RPE {sessao.percepcao_esforco}/10{detalhes_fc}",
                                             size=11,
-                                            color=TEXT_MUTED,
+                                            color=pal.text_muted,
                                         ),
                                     ],
                                 ),
                                 ft.IconButton(
                                     icon=ft.Icons.DELETE_OUTLINE_ROUNDED,
-                                    icon_color=DANGER_RED,
+                                    icon_color=pal.danger,
                                     tooltip="Excluir sessão",
                                     on_click=lambda _, sid=sessao.id: remover_sessao(
                                         sid

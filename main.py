@@ -1,43 +1,54 @@
 import asyncio
+from datetime import date
+from pathlib import Path
+from typing import Any
 
 import flet as ft
 
 from core.seed import init_db
+from core.theme import (
+    DARK_PALETTE,
+    LIGHT_PALETTE,
+    get_palette,
+    resolve_theme_mode,
+)
+from models.config_models import get_config, set_config
+from services.backup_service import exportar_backup_json, importar_backup_json
 from views.cardio_view import build_cardio_view
 from views.nutrition_view import build_nutrition_view
-from views.routines_view import (
-    CARD_BG,
-    DARK_BG,
-    ORCELA_BLUE,
-    ORCELA_DARK_SURFACE,
-    PURE_WHITE,
-    SURFACE_BORDER,
-    TEXT_MUTED,
-    build_routines_view,
-)
+from views.routines_view import build_routines_view
 from views.stats_view import build_stats_view
 from views.train_view import build_train_view
-
-CYAN_HUD = "#00E5FF"
 
 
 def main(page: ft.Page) -> None:
     init_db()
 
+    modo_tema_salvo = get_config("theme_mode", "system")
     page.title = "P4 Workout"
     page.window.width = 400
     page.window.height = 820
-    page.theme_mode = ft.ThemeMode.DARK
-    page.bgcolor = DARK_BG
+    page.theme_mode = resolve_theme_mode(modo_tema_salvo)
     page.padding = 0
 
-    tema_app = ft.Theme(
-        color_scheme_seed=ORCELA_BLUE,
-        scaffold_bgcolor=DARK_BG,
+    page.theme = ft.Theme(
+        color_scheme_seed=LIGHT_PALETTE.primary,
+        scaffold_bgcolor=LIGHT_PALETTE.bg,
         scrollbar_theme=ft.ScrollbarTheme(thickness=0.0, radius=0),
     )
-    page.theme = tema_app
-    page.dark_theme = tema_app
+    page.dark_theme = ft.Theme(
+        color_scheme_seed=DARK_PALETTE.primary,
+        scaffold_bgcolor=DARK_PALETTE.bg,
+        scrollbar_theme=ft.ScrollbarTheme(thickness=0.0, radius=0),
+    )
+
+    paleta_inicial = get_palette(page)
+    page.bgcolor = paleta_inicial.bg
+    file_picker = ft.FilePicker()
+
+    aba_atual: int = 0
+    intro_concluida: bool = False
+    render_seq: int = 0
 
     switcher_abas = ft.AnimatedSwitcher(
         content=ft.Container(expand=True),
@@ -49,37 +60,83 @@ def main(page: ft.Page) -> None:
         switch_out_curve=ft.AnimationCurve.EASE_IN,
     )
 
+    def _construir_view_aba(indice: int) -> ft.Control:
+        if indice == 0:
+            return build_train_view(page)
+        if indice == 1:
+            return build_cardio_view(page)
+        if indice == 2:
+            return build_routines_view(page)
+        if indice == 3:
+            return build_stats_view(page)
+        return build_nutrition_view(page)
+
+    def _montar_aba(indice: int) -> None:
+        nonlocal aba_atual, render_seq
+        aba_atual = indice
+        render_seq += 1
+        switcher_abas.content = ft.Container(
+            key=f"tab_{indice}_{render_seq}",
+            expand=True,
+            content=_construir_view_aba(indice),
+        )
+
+    btn_config_tema = ft.IconButton(
+        icon=ft.Icons.SETTINGS_OUTLINED,
+        icon_color=paleta_inicial.text_muted,
+        icon_size=20,
+        width=36,
+        height=36,
+        tooltip="Configurações",
+    )
+
+    txt_status_tema = ft.Text(
+        "P4 WORKOUT",
+        size=11,
+        weight=ft.FontWeight.BOLD,
+        color=paleta_inicial.text_muted,
+        style=ft.TextStyle(letter_spacing=2, color=paleta_inicial.text_muted),
+    )
+
+    barra_topo_config = ft.Container(
+        padding=ft.Padding.only(left=16, right=10, top=6, bottom=0),
+        content=ft.Row(
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=[
+                txt_status_tema,
+                btn_config_tema,
+            ],
+        ),
+    )
+
     conteudo_principal = ft.Container(
         expand=True,
-        padding=ft.Padding.symmetric(horizontal=16, vertical=20),
+        bgcolor=paleta_inicial.bg,
         opacity=1.0,
         animate_opacity=ft.Animation(250, ft.AnimationCurve.EASE_OUT),
-        content=switcher_abas,
+        content=ft.Column(
+            expand=True,
+            spacing=0,
+            controls=[
+                barra_topo_config,
+                ft.Container(
+                    expand=True,
+                    padding=ft.Padding.only(left=16, right=16, top=6, bottom=16),
+                    content=switcher_abas,
+                ),
+            ],
+        ),
     )
 
     def ao_trocar_aba(evento: ft.Event[ft.NavigationBar]) -> None:
-        indice = evento.control.selected_index
-        if indice == 0:
-            nova_view = build_train_view(page)
-        elif indice == 1:
-            nova_view = build_cardio_view(page)
-        elif indice == 2:
-            nova_view = build_routines_view(page)
-        elif indice == 3:
-            nova_view = build_stats_view(page)
-        else:
-            nova_view = build_nutrition_view(page)
-        switcher_abas.content = ft.Container(
-            key=f"tab_{indice}",
-            expand=True,
-            content=nova_view,
-        )
+        _montar_aba(int(evento.control.selected_index or 0))
         page.update()
 
     barra_navegacao = ft.NavigationBar(
         selected_index=0,
-        bgcolor=CARD_BG,
-        indicator_color=ORCELA_DARK_SURFACE,
+        bgcolor=paleta_inicial.card,
+        indicator_color=paleta_inicial.primary_surface,
         on_change=ao_trocar_aba,
         destinations=[
             ft.NavigationBarDestination(
@@ -110,14 +167,328 @@ def main(page: ft.Page) -> None:
         ],
     )
 
-    # Camada 1 — Halo de Energia Radial
+    def aplicar_paleta_app(recarregar_view: bool = False) -> None:
+        pal = get_palette(page)
+        page.bgcolor = pal.bg
+        conteudo_principal.bgcolor = pal.bg
+        barra_navegacao.bgcolor = pal.card
+        barra_navegacao.indicator_color = pal.primary_surface
+        btn_config_tema.icon_color = pal.text_muted
+        txt_status_tema.color = pal.text_muted
+        txt_status_tema.style = ft.TextStyle(letter_spacing=2, color=pal.text_muted)
+        if recarregar_view and intro_concluida:
+            _montar_aba(aba_atual)
+        page.update()
+
+    def _notificar(mensagem: str, erro: bool = False) -> None:
+        pal = get_palette(page)
+        page.show_dialog(
+            ft.SnackBar(
+                bgcolor=pal.danger if erro else pal.card,
+                content=ft.Text(
+                    mensagem,
+                    color=pal.on_primary if erro else pal.text,
+                    weight=ft.FontWeight.BOLD,
+                ),
+            )
+        )
+
+    def _abrir_confirmacao_restauracao(
+        conteudo_json: str, nome_arquivo: str
+    ) -> None:
+        pal = get_palette(page)
+
+        def _confirmar_restauracao(_: Any = None) -> None:
+            try:
+                page.pop_dialog()
+            except Exception:
+                pass
+            try:
+                resumo = importar_backup_json(conteudo_json)
+                modo_restaurado = get_config("theme_mode", "system")
+                page.theme_mode = resolve_theme_mode(modo_restaurado)
+                aplicar_paleta_app(recarregar_view=True)
+                total_reg = sum(resumo.values())
+                qtd_treinos = resumo.get("sessoes_treino", 0)
+                qtd_fichas = resumo.get("fichas", 0)
+                _notificar(
+                    f"Backup restaurado: {total_reg} registros ({qtd_treinos} treinos, {qtd_fichas} fichas)."
+                )
+            except Exception as exc:
+                _notificar(f"Erro ao restaurar backup: {exc}", erro=True)
+
+        dlg_confirmar = ft.AlertDialog(
+            bgcolor=pal.card,
+            shape=ft.RoundedRectangleBorder(
+                radius=14,
+                side=ft.BorderSide(width=1, color=pal.primary_border),
+            ),
+            title=ft.Text(
+                "Restaurar Backup?",
+                size=16,
+                weight=ft.FontWeight.BOLD,
+                color=pal.text,
+            ),
+            content=ft.Text(
+                f"Os dados atuais do aplicativo serao substituidos pelo arquivo '{nome_arquivo}'. Deseja continuar?",
+                size=13,
+                color=pal.text_muted,
+            ),
+            actions=[
+                ft.TextButton(
+                    content="Cancelar",
+                    on_click=lambda _: page.pop_dialog(),
+                ),
+                ft.FilledButton(
+                    content="Restaurar",
+                    bgcolor=pal.primary,
+                    color=pal.on_primary,
+                    on_click=_confirmar_restauracao,
+                ),
+            ],
+        )
+        page.show_dialog(dlg_confirmar)
+
+    async def _executar_exportar_backup() -> None:
+        nome_padrao = f"p4workout_backup_{date.today().strftime('%Y%m%d')}.json"
+        try:
+            conteudo = exportar_backup_json()
+            dados_bytes = conteudo.encode("utf-8")
+            caminho = await file_picker.save_file(
+                dialog_title="Exportar Backup P4 Workout",
+                file_name=nome_padrao,
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["json"],
+                src_bytes=dados_bytes,
+            )
+            if caminho is None:
+                _notificar("Exportacao cancelada.")
+                return
+            _notificar(f"Backup exportado com sucesso: {nome_padrao}")
+        except Exception as exc:
+            _notificar(f"Erro ao exportar backup: {exc}", erro=True)
+
+    async def _executar_restaurar_backup() -> None:
+        try:
+            arquivos = await file_picker.pick_files(
+                dialog_title="Selecionar Backup P4 Workout",
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["json"],
+                allow_multiple=False,
+                with_data=True,
+            )
+            if not arquivos:
+                _notificar("Restauracao cancelada.")
+                return
+            arquivo = arquivos[0]
+            bruto: bytes | None = getattr(arquivo, "bytes", None)
+            if bruto is None and getattr(arquivo, "path", None):
+                bruto = Path(str(arquivo.path)).read_bytes()
+            if bruto is None:
+                _notificar("Nao foi possivel ler o arquivo selecionado.", erro=True)
+                return
+            conteudo_json = bruto.decode("utf-8")
+            nome_arq = str(getattr(arquivo, "name", "backup.json") or "backup.json")
+            _abrir_confirmacao_restauracao(conteudo_json, nome_arq)
+        except UnicodeDecodeError:
+            _notificar("O arquivo selecionado nao esta codificado em UTF-8.", erro=True)
+        except Exception as exc:
+            _notificar(f"Erro ao abrir backup: {exc}", erro=True)
+
+    def _iniciar_exportacao(_: Any = None) -> None:
+        try:
+            page.pop_dialog()
+        except Exception:
+            pass
+        if hasattr(page, "run_task"):
+            page.run_task(_executar_exportar_backup)
+
+    def _iniciar_restauracao(_: Any = None) -> None:
+        try:
+            page.pop_dialog()
+        except Exception:
+            pass
+        if hasattr(page, "run_task"):
+            page.run_task(_executar_restaurar_backup)
+
+    def abrir_painel_aparencia(_: Any = None) -> None:
+        pal = get_palette(page)
+        modo_atual = get_config("theme_mode", "system").strip().lower()
+
+        opcoes_tema = [
+            ("system", "Sistema", ft.Icons.BRIGHTNESS_AUTO_ROUNDED),
+            ("light", "Claro", ft.Icons.LIGHT_MODE_ROUNDED),
+            ("dark", "Escuro", ft.Icons.DARK_MODE_ROUNDED),
+        ]
+
+        def _selecionar_tema(novo_modo: str) -> None:
+            set_config("theme_mode", novo_modo)
+            page.theme_mode = resolve_theme_mode(novo_modo)
+            try:
+                page.pop_dialog()
+            except Exception:
+                pass
+            aplicar_paleta_app(recarregar_view=True)
+
+        cards_opcoes: list[ft.Control] = []
+        for chave_modo, titulo_modo, icone_modo in opcoes_tema:
+            ativo = chave_modo == modo_atual
+            cards_opcoes.append(
+                ft.Container(
+                    expand=True,
+                    bgcolor=pal.primary_surface if ativo else pal.surface,
+                    border=ft.Border.all(
+                        2 if ativo else 1,
+                        pal.primary if ativo else pal.border,
+                    ),
+                    border_radius=14,
+                    padding=ft.Padding.symmetric(horizontal=8, vertical=16),
+                    animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT),
+                    on_click=lambda _, m=chave_modo: _selecionar_tema(m),
+                    content=ft.Column(
+                        tight=True,
+                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        spacing=8,
+                        controls=[
+                            ft.Icon(
+                                icone_modo,
+                                color=pal.primary if ativo else pal.text_muted,
+                                size=26,
+                            ),
+                            ft.Text(
+                                titulo_modo,
+                                size=13,
+                                weight=ft.FontWeight.BOLD
+                                if ativo
+                                else ft.FontWeight.W_500,
+                                color=pal.primary if ativo else pal.text_muted,
+                            ),
+                        ],
+                    ),
+                )
+            )
+
+        sheet_aparencia = ft.BottomSheet(
+            bgcolor=pal.card,
+            shape=ft.RoundedRectangleBorder(
+                radius=ft.BorderRadius.only(top_left=24, top_right=24)
+            ),
+            content=ft.Container(
+                padding=ft.Padding.only(left=20, right=20, top=12, bottom=28),
+                content=ft.Column(
+                    tight=True,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=16,
+                    controls=[
+                        ft.Container(
+                            width=40,
+                            height=4,
+                            bgcolor=pal.border,
+                            border_radius=2,
+                        ),
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Column(
+                                    spacing=2,
+                                    expand=True,
+                                    controls=[
+                                        ft.Text(
+                                            "Aparência",
+                                            size=18,
+                                            weight=ft.FontWeight.BOLD,
+                                            color=pal.text,
+                                        ),
+                                        ft.Text(
+                                            "Escolha o tema visual do aplicativo",
+                                            size=12,
+                                            color=pal.text_muted,
+                                        ),
+                                    ],
+                                ),
+                                ft.IconButton(
+                                    icon=ft.Icons.CLOSE_ROUNDED,
+                                    icon_color=pal.text_muted,
+                                    width=32,
+                                    height=32,
+                                    icon_size=18,
+                                    on_click=lambda _: page.pop_dialog(),
+                                ),
+                            ],
+                        ),
+                        ft.Row(
+                            spacing=10,
+                            controls=cards_opcoes,
+                        ),
+                        ft.Divider(height=1, color=pal.border),
+                        ft.Column(
+                            spacing=4,
+                            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                            controls=[
+                                ft.Text(
+                                    "Dados e Backup",
+                                    size=15,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=pal.text,
+                                ),
+                                ft.Text(
+                                    "Exporte ou restaure todo o historico local em JSON",
+                                    size=12,
+                                    color=pal.text_muted,
+                                ),
+                            ],
+                        ),
+                        ft.Row(
+                            spacing=10,
+                            controls=[
+                                ft.FilledButton(
+                                    content="Exportar Backup",
+                                    icon=ft.Icons.UPLOAD_FILE_ROUNDED,
+                                    expand=True,
+                                    bgcolor=pal.primary,
+                                    color=pal.on_primary,
+                                    style=ft.ButtonStyle(
+                                        padding=ft.Padding.symmetric(
+                                            horizontal=10, vertical=12
+                                        ),
+                                        shape=ft.RoundedRectangleBorder(radius=12),
+                                    ),
+                                    on_click=_iniciar_exportacao,
+                                ),
+                                ft.OutlinedButton(
+                                    content="Restaurar Backup",
+                                    icon=ft.Icons.DOWNLOAD_ROUNDED,
+                                    expand=True,
+                                    style=ft.ButtonStyle(
+                                        padding=ft.Padding.symmetric(
+                                            horizontal=10, vertical=12
+                                        ),
+                                        shape=ft.RoundedRectangleBorder(radius=12),
+                                    ),
+                                    on_click=_iniciar_restauracao,
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+            ),
+        )
+        page.show_dialog(sheet_aparencia)
+
+    btn_config_tema.on_click = abrir_painel_aparencia
+    page.on_platform_brightness_change = lambda _: aplicar_paleta_app(
+        recarregar_view=True
+    )
+
+    # Camada 1 - Halo de Energia Radial
     halo_radial = ft.Container(
         width=180,
         height=180,
         border_radius=90,
-        bgcolor="#14007BFF",
+        bgcolor=paleta_inicial.primary_surface,
         shadow=ft.BoxShadow(
-            color="#66007BFF",
+            color=paleta_inicial.primary_border,
             blur_radius=80,
             spread_radius=12,
         ),
@@ -127,7 +498,7 @@ def main(page: ft.Page) -> None:
         animate_opacity=ft.Animation(500, ft.AnimationCurve.EASE_OUT),
     )
 
-    # Camada 2 — Cantoneiras HUD (Mira de Precisão 260x260)
+    # Camada 2 - Cantoneiras HUD (Mira de Precisao 260x260)
     quadro_hud = ft.Container(
         width=260,
         height=260,
@@ -143,8 +514,8 @@ def main(page: ft.Page) -> None:
                     top=0,
                     left=0,
                     border=ft.Border.only(
-                        top=ft.BorderSide(2.5, ORCELA_BLUE),
-                        left=ft.BorderSide(2.5, CYAN_HUD),
+                        top=ft.BorderSide(2.5, paleta_inicial.primary),
+                        left=ft.BorderSide(2.5, paleta_inicial.accent),
                     ),
                 ),
                 ft.Container(
@@ -153,8 +524,8 @@ def main(page: ft.Page) -> None:
                     top=0,
                     right=0,
                     border=ft.Border.only(
-                        top=ft.BorderSide(2.5, ORCELA_BLUE),
-                        right=ft.BorderSide(2.5, CYAN_HUD),
+                        top=ft.BorderSide(2.5, paleta_inicial.primary),
+                        right=ft.BorderSide(2.5, paleta_inicial.accent),
                     ),
                 ),
                 ft.Container(
@@ -163,8 +534,8 @@ def main(page: ft.Page) -> None:
                     bottom=0,
                     left=0,
                     border=ft.Border.only(
-                        bottom=ft.BorderSide(2.5, CYAN_HUD),
-                        left=ft.BorderSide(2.5, ORCELA_BLUE),
+                        bottom=ft.BorderSide(2.5, paleta_inicial.accent),
+                        left=ft.BorderSide(2.5, paleta_inicial.primary),
                     ),
                 ),
                 ft.Container(
@@ -173,15 +544,15 @@ def main(page: ft.Page) -> None:
                     bottom=0,
                     right=0,
                     border=ft.Border.only(
-                        bottom=ft.BorderSide(2.5, CYAN_HUD),
-                        right=ft.BorderSide(2.5, ORCELA_BLUE),
+                        bottom=ft.BorderSide(2.5, paleta_inicial.accent),
+                        right=ft.BorderSide(2.5, paleta_inicial.primary),
                     ),
                 ),
             ],
         ),
     )
 
-    # Camada 3 — Emblema Central "P4 WORKOUT" & Feixe Laser
+    # Camada 3 - Emblema Central "P4 WORKOUT" e Feixe Laser
     bloco_logo_p4 = ft.Container(
         scale=0.6,
         opacity=0.0,
@@ -194,17 +565,17 @@ def main(page: ft.Page) -> None:
                 ft.TextSpan(
                     "P",
                     ft.TextStyle(
-                        color=PURE_WHITE,
+                        color=paleta_inicial.text,
                         weight=ft.FontWeight.W_900,
                     ),
                 ),
                 ft.TextSpan(
                     "4",
                     ft.TextStyle(
-                        color=ORCELA_BLUE,
+                        color=paleta_inicial.primary,
                         weight=ft.FontWeight.W_900,
                         shadow=ft.BoxShadow(
-                            color="#99007BFF",
+                            color=paleta_inicial.primary_border,
                             blur_radius=24,
                             spread_radius=2,
                         ),
@@ -218,9 +589,15 @@ def main(page: ft.Page) -> None:
         width=0,
         height=3,
         border_radius=2,
-        gradient=ft.LinearGradient(colors=[ORCELA_BLUE, CYAN_HUD, ORCELA_BLUE]),
+        gradient=ft.LinearGradient(
+            colors=[
+                paleta_inicial.primary,
+                paleta_inicial.accent,
+                paleta_inicial.primary,
+            ]
+        ),
         shadow=ft.BoxShadow(
-            color="#8000E5FF",
+            color=paleta_inicial.primary_border,
             blur_radius=12,
             spread_radius=1,
         ),
@@ -236,17 +613,19 @@ def main(page: ft.Page) -> None:
             "W O R K O U T",
             size=18,
             weight=ft.FontWeight.W_900,
-            color=PURE_WHITE,
-            style=ft.TextStyle(letter_spacing=6, color=PURE_WHITE),
+            color=paleta_inicial.text,
+            style=ft.TextStyle(letter_spacing=6, color=paleta_inicial.text),
         ),
     )
 
-    # Camada 4 — Barra de Telemetria na Base
+    # Camada 4 - Barra de Telemetria na Base
     preenchimento_telemetria = ft.Container(
         width=0,
         height=2,
         border_radius=2,
-        gradient=ft.LinearGradient(colors=[ORCELA_BLUE, CYAN_HUD]),
+        gradient=ft.LinearGradient(
+            colors=[paleta_inicial.primary, paleta_inicial.accent]
+        ),
         animate_size=ft.Animation(950, ft.AnimationCurve.EASE_OUT_EXPO),
     )
 
@@ -265,13 +644,15 @@ def main(page: ft.Page) -> None:
                     "INITIALIZING PERFORMANCE ENGINE...",
                     size=10,
                     weight=ft.FontWeight.BOLD,
-                    color=TEXT_MUTED,
-                    style=ft.TextStyle(letter_spacing=2, color=TEXT_MUTED),
+                    color=paleta_inicial.text_muted,
+                    style=ft.TextStyle(
+                        letter_spacing=2, color=paleta_inicial.text_muted
+                    ),
                 ),
                 ft.Container(
                     width=160,
                     height=2,
-                    bgcolor=SURFACE_BORDER,
+                    bgcolor=paleta_inicial.border,
                     border_radius=2,
                     alignment=ft.Alignment.CENTER_LEFT,
                     content=preenchimento_telemetria,
@@ -282,7 +663,7 @@ def main(page: ft.Page) -> None:
 
     tela_intro = ft.Container(
         expand=True,
-        bgcolor=DARK_BG,
+        bgcolor=paleta_inicial.bg,
         scale=1.0,
         opacity=1.0,
         animate_scale=ft.Animation(300, ft.AnimationCurve.EASE_IN_BACK),
@@ -323,7 +704,7 @@ def main(page: ft.Page) -> None:
     page.add(raiz_safe_area)
 
     async def _executar_animacao_abertura() -> None:
-        # Etapa 1 (0.05s): Halo radial + cantoneiras HUD + impacto P4
+        nonlocal intro_concluida
         await asyncio.sleep(0.05)
         halo_radial.scale = 1.0
         halo_radial.opacity = 1.0
@@ -334,7 +715,6 @@ def main(page: ft.Page) -> None:
         painel_telemetria_base.opacity = 1.0
         page.update()
 
-        # Etapa 2 (0.35s): Expansão do feixe laser + W O R K O U T + telemetria
         await asyncio.sleep(0.30)
         feixe_laser.width = 210
         bloco_txt_workout.opacity = 1.0
@@ -342,21 +722,17 @@ def main(page: ft.Page) -> None:
         preenchimento_telemetria.width = 160
         page.update()
 
-        # Etapa 3 (1.55s): Transição de saída futurista (warp zoom: scale=1.15, opacity=0.0 em 300ms)
         await asyncio.sleep(1.20)
         tela_intro.scale = 1.15
         tela_intro.opacity = 0.0
         page.update()
 
         await asyncio.sleep(0.30)
-        switcher_abas.content = ft.Container(
-            key="tab_0",
-            expand=True,
-            content=build_train_view(page),
-        )
+        intro_concluida = True
+        _montar_aba(0)
         raiz_safe_area.content = conteudo_principal
         page.navigation_bar = barra_navegacao
-        page.update()
+        aplicar_paleta_app(recarregar_view=False)
 
     if hasattr(page, "run_task"):
         page.run_task(_executar_animacao_abertura)
