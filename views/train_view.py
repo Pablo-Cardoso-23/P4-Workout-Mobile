@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime
+from datetime import date, datetime
 import threading
 import time
 from typing import Any
@@ -7,6 +7,8 @@ from typing import Any
 import flet as ft
 
 from models.workout_models import Ficha
+from services.coach_service import sugerir_progressao_exercicio
+from services.streak_service import calcular_ofensiva
 from services.workout_service import (
     atualizar_nota_exercicio,
     excluir_sessao,
@@ -1165,6 +1167,64 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 item.exercicio
             )
 
+            prog_ex = sugerir_progressao_exercicio(item.exercicio.id)
+            status_prog = str(prog_ex.get("status") or "")
+            resumo_prog = str(prog_ex.get("resumo_curto") or "")
+            controles_meta_prog: list[ft.Control] = []
+            if status_prog == "Subir Carga" and resumo_prog:
+                controles_meta_prog.append(
+                    ft.Container(
+                        bgcolor=pal.primary_surface,
+                        border=ft.Border.all(1, pal.primary_border),
+                        border_radius=8,
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                        content=ft.Row(
+                            spacing=6,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.TRENDING_UP_ROUNDED,
+                                    size=14,
+                                    color=pal.primary,
+                                ),
+                                ft.Text(
+                                    resumo_prog,
+                                    size=11,
+                                    weight=ft.FontWeight.W_600,
+                                    color=pal.primary,
+                                    expand=True,
+                                ),
+                            ],
+                        ),
+                    )
+                )
+            elif status_prog == "Manter Carga" and resumo_prog:
+                controles_meta_prog.append(
+                    ft.Container(
+                        bgcolor=pal.surface,
+                        border=ft.Border.all(1, pal.border),
+                        border_radius=8,
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                        content=ft.Row(
+                            spacing=6,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.BALANCE_ROUNDED,
+                                    size=14,
+                                    color=pal.text_muted,
+                                ),
+                                ft.Text(
+                                    resumo_prog,
+                                    size=11,
+                                    color=pal.text_muted,
+                                    expand=True,
+                                ),
+                            ],
+                        ),
+                    )
+                )
+
             blocos_exercicios.append(
                 ft.Container(
                     bgcolor=pal.card,
@@ -1213,6 +1273,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                     ),
                                 ],
                             ),
+                            *controles_meta_prog,
                             banner_nota_ex,
                             ft.Divider(height=1, color=pal.border),
                             ft.Column(spacing=6, controls=linhas_series),
@@ -1601,6 +1662,167 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     )
                 )
 
+        ofensiva = calcular_ofensiva()
+        ofensiva_dias = int(ofensiva["ofensiva_dias"])
+        maior_ofensiva_dias = int(ofensiva["maior_ofensiva_dias"])
+        titulo_atual = str(ofensiva["titulo_atual"])
+        proximo_titulo = ofensiva["proximo_titulo"]
+        dias_para_proximo = int(ofensiva["dias_para_proximo"])
+        progresso_nivel = float(ofensiva["progresso_nivel"])
+        treinos_semana_atual = int(ofensiva["treinos_semana_atual"])
+        meta_semanal = int(ofensiva["meta_semanal"])
+        faltam_semana_atual = int(ofensiva["faltam_semana_atual"])
+        meta_semana_cumprida = bool(ofensiva["meta_semana_cumprida"])
+        dias_semana_flags: list[bool] = list(ofensiva["dias_semana_flags"])
+        dia_hoje_idx = date.today().weekday()
+
+        letras_semana = ("S", "T", "Q", "Q", "S", "S", "D")
+        circulos_semana: list[ft.Control] = []
+        for idx_dia, letra_dia in enumerate(letras_semana):
+            treinou_dia = (
+                dias_semana_flags[idx_dia]
+                if idx_dia < len(dias_semana_flags)
+                else False
+            )
+            eh_hoje = idx_dia == dia_hoje_idx
+            circulos_semana.append(
+                ft.Container(
+                    width=34,
+                    height=34,
+                    border_radius=17,
+                    alignment=ft.Alignment.CENTER,
+                    bgcolor=pal.primary if treinou_dia else pal.surface,
+                    border=(
+                        ft.Border.all(1.5, pal.primary)
+                        if (not treinou_dia and eh_hoje)
+                        else None
+                    ),
+                    content=ft.Text(
+                        letra_dia,
+                        size=12,
+                        weight=(
+                            ft.FontWeight.BOLD
+                            if treinou_dia
+                            else ft.FontWeight.W_600
+                        ),
+                        color=pal.on_primary if treinou_dia else pal.text_muted,
+                    ),
+                )
+            )
+
+        texto_status_semana = (
+            f"Meta semanal cumprida ({treinos_semana_atual}/{meta_semanal})"
+            if meta_semana_cumprida
+            else f"Semana: {treinos_semana_atual}/{meta_semanal} • Faltam {faltam_semana_atual} para proteger"
+        )
+        texto_legenda_titulo = (
+            f"Faltam {dias_para_proximo} dias para {proximo_titulo}"
+            if proximo_titulo is not None
+            else "Nivel maximo alcancado: Lenda P4"
+        )
+
+        card_ofensiva = ft.Container(
+            bgcolor=pal.card,
+            border=ft.Border.all(1, pal.border),
+            shadow=build_card_shadow(pal),
+            border_radius=16,
+            padding=14,
+            content=ft.Column(
+                spacing=12,
+                controls=[
+                    ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        spacing=8,
+                        controls=[
+                            ft.Row(
+                                spacing=10,
+                                expand=True,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                controls=[
+                                    ft.Icon(
+                                        ft.Icons.LOCAL_FIRE_DEPARTMENT_ROUNDED,
+                                        size=28,
+                                        color=(
+                                            pal.warning
+                                            if ofensiva_dias > 0
+                                            else pal.text_muted
+                                        ),
+                                    ),
+                                    ft.Column(
+                                        spacing=1,
+                                        expand=True,
+                                        controls=[
+                                            ft.Text(
+                                                f"{ofensiva_dias} {'dia' if ofensiva_dias == 1 else 'dias'}",
+                                                size=22,
+                                                weight=ft.FontWeight.W_900,
+                                                color=pal.text,
+                                            ),
+                                            ft.Text(
+                                                f"Ofensiva atual • Recorde: {maior_ofensiva_dias}d",
+                                                size=11,
+                                                color=pal.text_muted,
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                            ft.Container(
+                                bgcolor=pal.primary_surface,
+                                border=ft.Border.all(1, pal.primary_border),
+                                border_radius=8,
+                                padding=ft.Padding.symmetric(
+                                    horizontal=10, vertical=5
+                                ),
+                                content=ft.Text(
+                                    titulo_atual,
+                                    size=11,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=pal.primary,
+                                ),
+                            ),
+                        ],
+                    ),
+                    ft.Row(
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        controls=circulos_semana,
+                    ),
+                    ft.Column(
+                        spacing=6,
+                        controls=[
+                            ft.Text(
+                                texto_status_semana,
+                                size=11,
+                                weight=(
+                                    ft.FontWeight.W_600
+                                    if meta_semana_cumprida
+                                    else ft.FontWeight.NORMAL
+                                ),
+                                color=(
+                                    pal.success
+                                    if meta_semana_cumprida
+                                    else pal.text_muted
+                                ),
+                            ),
+                            ft.ProgressBar(
+                                value=min(1.0, max(0.0, progresso_nivel)),
+                                color=pal.primary,
+                                bgcolor=pal.surface,
+                                bar_height=6,
+                                border_radius=ft.BorderRadius.all(6),
+                            ),
+                            ft.Text(
+                                texto_legenda_titulo,
+                                size=11,
+                                color=pal.text_muted,
+                            ),
+                        ],
+                    ),
+                ],
+            ),
+        )
+
         controles_topo: list[ft.Control] = [
             ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -1634,6 +1856,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                     ),
                 ],
             ),
+            card_ofensiva,
             ft.Row(
                 spacing=10,
                 controls=[

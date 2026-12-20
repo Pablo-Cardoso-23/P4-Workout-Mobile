@@ -18,10 +18,10 @@ from services.nutrition_service import adicionar_agua, obter_ou_criar_dia
 from services.workout_service import (
     atualizar_nota_exercicio,
     criar_exercicio,
+    criar_ficha,
     finalizar_sessao,
     iniciar_sessao,
     listar_exercicios,
-    listar_fichas,
     registrar_serie,
     verificar_recorde_serie,
 )
@@ -201,8 +201,20 @@ def test_obter_volume_semanal_faixas_ordenacao_e_janela_7_dias() -> None:
 
 
 def test_backup_export_mutacao_e_restore_preserva_ids() -> None:
-    ficha = listar_fichas()[0]
-    ex = ficha.itens[0].exercicio
+    ex = _obter_exercicio_por_termo("Supino Reto")
+    ficha = criar_ficha(
+        nome="Ficha Teste Backup",
+        descricao="Fixture explicita de backup",
+        itens=[
+            {
+                "exercicio_id": ex.id,
+                "ordem": 1,
+                "series_alvo": 4,
+                "reps_alvo": "8-10",
+                "descanso_segundos": 90,
+            }
+        ],
+    )
     atualizar_nota_exercicio(ex.id, "Banco no furo 2")
 
     s1 = iniciar_sessao(ficha.id, peso_corporal_kg=78.0)
@@ -263,6 +275,7 @@ def test_backup_rollback_atomico_em_erros() -> None:
 
     # 3. Violacao de chave estrangeira -> deve fazer rollback completo
     backup_fk_invalida = dict(backup_valido)
+    backup_fk_invalida.pop("checksum_sha256", None)
     backup_fk_invalida["tables"] = {k: list(v) for k, v in backup_valido["tables"].items()}
     backup_fk_invalida["tables"]["series_executadas"].append(
         {

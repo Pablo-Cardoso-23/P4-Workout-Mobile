@@ -1,12 +1,19 @@
 from datetime import date, datetime
 from decimal import Decimal
+import hmac
 import json
+import math
 from typing import Any
 
 from sqlalchemy import Boolean, Date, DateTime, Float, Integer, delete, select
 from sqlalchemy.schema import Column, Table
 
 from core.database import Base, get_db_session
+from core.security import (
+    MAX_BACKUP_BYTES,
+    calcular_checksum_payload,
+    validar_url_externa_segura,
+)
 from models.cardio_models import SessaoCardio
 from models.config_models import AppConfig
 from models.nutrition_models import (
@@ -27,6 +34,13 @@ from models.workout_models import (
 )
 
 SCHEMA_VERSION = "1.5"
+VERSOES_SCHEMA_ACEITAS = frozenset({"1.5", "2.0"})
+
+
+def _rejeitar_constante_json(constante: str) -> Any:
+    raise ValueError(
+        f"Constante numerica JSON nao permitida no backup: {constante}"
+    )
 
 MODELOS_BACKUP = (
     AppConfig,
@@ -133,11 +147,16 @@ def _desserializar_valor(coluna: Column[Any], valor: Any) -> Any:
                 f"Valor numerico invalido em '{coluna.table.name}.{coluna.name}'."
             )
         try:
-            return float(valor)
+            num_f = float(valor)
         except (TypeError, ValueError) as exc:
             raise ValueError(
                 f"Valor numerico invalido em '{coluna.table.name}.{coluna.name}': {valor}"
             ) from exc
+        if not math.isfinite(num_f):
+            raise ValueError(
+                f"Valor numerico nao finito em '{coluna.table.name}.{coluna.name}'."
+            )
+        return num_f
 
     return str(valor) if not isinstance(valor, str) else valor
 
@@ -156,23 +175,56 @@ def exportar_backup_json() -> str:
                 for linha in linhas
             ]
 
-    payload = {
+    payload_base: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "exported_at": datetime.now().isoformat(),
         "tables": dados_tabelas,
     }
-    return json.dumps(payload, ensure_ascii=False, indent=2)
+    payload = {
+        **payload_base,
+        "checksum_sha256": calcular_checksum_payload(payload_base),
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
 
 
-def importar_backup_json(conteudo_json: str) -> dict[str, int]:
-    """Valida o JSON e restaura todas as tabelas em uma transacao unica e atomica."""
-    if not isinstance(conteudo_json, str) or not conteudo_json.strip():
+def importar_backup_json(conteudo_json: str | bytes) -> dict[str, int]:
+    """Valida tamanho, formato, integridade SHA-256 e restaura todas as tabelas em transacao atomica."""
+    if isinstance(conteudo_json, bytes):
+        if len(conteudo_json) > MAX_BACKUP_BYTES:
+            raise ValueError("O arquivo de backup excede o limite maximo de 10 MB.")
+        try:
+            texto_json = conteudo_json.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(
+                "O arquivo de backup nao possui codificacao UTF-8 valida."
+            ) from exc
+    elif isinstance(conteudo_json, str):
+        try:
+            tamanho_bytes = len(conteudo_json.encode("utf-8"))
+        except UnicodeEncodeError as exc:
+            raise ValueError(
+                "O conteudo de backup possui caracteres invalidos."
+            ) from exc
+        if tamanho_bytes > MAX_BACKUP_BYTES:
+            raise ValueError("O arquivo de backup excede o limite maximo de 10 MB.")
+        texto_json = conteudo_json
+    else:
+        raise ValueError("O arquivo de backup esta vazio ou ilegivel.")
+
+    if not texto_json.strip():
         raise ValueError("O arquivo de backup esta vazio ou ilegivel.")
 
     try:
-        payload = json.loads(conteudo_json)
+        payload = json.loads(
+            texto_json,
+            parse_constant=_rejeitar_constante_json,
+        )
     except json.JSONDecodeError as exc:
         raise ValueError(f"Arquivo de backup nao e um JSON valido: {exc.msg}") from exc
+    except RecursionError as exc:
+        raise ValueError(
+            "Estrutura de backup rejeitada por aninhamento excessivo."
+        ) from exc
 
     if not isinstance(payload, dict):
         raise ValueError("Estrutura de backup invalida: esperado objeto JSON na raiz.")
@@ -181,6 +233,27 @@ def importar_backup_json(conteudo_json: str) -> dict[str, int]:
         if chave_topo not in payload:
             raise ValueError(
                 f"Estrutura de backup invalida: chave obrigatoria '{chave_topo}' ausente."
+            )
+
+    versao_schema = payload.get("schema_version")
+    if not isinstance(versao_schema, str) or versao_schema not in VERSOES_SCHEMA_ACEITAS:
+        raise ValueError(f"Versao de schema nao suportada: {versao_schema}")
+
+    if "checksum_sha256" in payload and payload["checksum_sha256"] is not None:
+        checksum_recebido = payload["checksum_sha256"]
+        if not isinstance(checksum_recebido, str) or not checksum_recebido.strip():
+            raise ValueError(
+                "Integridade invalida: o arquivo de backup foi alterado ou corrompido."
+            )
+        payload_sem_checksum = {
+            k: v for k, v in payload.items() if k != "checksum_sha256"
+        }
+        checksum_calculado = calcular_checksum_payload(payload_sem_checksum)
+        if not hmac.compare_digest(
+            checksum_calculado, checksum_recebido.strip().lower()
+        ):
+            raise ValueError(
+                "Integridade invalida: o arquivo de backup foi alterado ou corrompido."
             )
 
     tabelas_raw = payload["tables"]
@@ -217,6 +290,8 @@ def importar_backup_json(conteudo_json: str) -> dict[str, int]:
                     raise ValueError(
                         f"Campo obrigatorio '{nome}.{col.name}' ausente no registro {idx}."
                     )
+            if nome == "lojas_suplementos" and "url" in linha_ok:
+                linha_ok["url"] = validar_url_externa_segura(str(linha_ok["url"]))
             linhas_convertidas.append(linha_ok)
         registros_preparados[nome] = linhas_convertidas
 
