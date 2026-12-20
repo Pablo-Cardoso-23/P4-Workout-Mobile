@@ -9,6 +9,7 @@ from core.seed import init_db
 from core.theme import (
     DARK_PALETTE,
     LIGHT_PALETTE,
+    build_card_shadow,
     get_palette,
     resolve_theme_mode,
 )
@@ -518,86 +519,82 @@ def main(page: ft.Page) -> None:
         recarregar_view=True
     )
 
-    # Camada 1 - Halo de Energia Radial
+    # Abertura Tematica - Haltere, Tipografia de Impacto e PT-BR
     halo_radial = ft.Container(
-        width=180,
-        height=180,
-        border_radius=90,
+        width=170,
+        height=170,
+        border_radius=85,
         bgcolor=paleta_inicial.primary_surface,
-        shadow=ft.BoxShadow(
-            color=paleta_inicial.primary_border,
-            blur_radius=80,
-            spread_radius=12,
-        ),
-        scale=0.4,
+        scale=0.5,
         opacity=0.0,
-        animate_scale=ft.Animation(600, ft.AnimationCurve.EASE_OUT_BACK),
-        animate_opacity=ft.Animation(500, ft.AnimationCurve.EASE_OUT),
+        animate_scale=ft.Animation(520, ft.AnimationCurve.EASE_OUT_CUBIC),
+        animate_opacity=ft.Animation(420, ft.AnimationCurve.EASE_OUT),
     )
 
-    # Camada 2 - Cantoneiras HUD (Mira de Precisao 260x260)
-    quadro_hud = ft.Container(
-        width=260,
-        height=260,
-        scale=1.25,
+    sombras_emblema: list[ft.BoxShadow] = []
+    if paleta_inicial.is_dark:
+        sombras_emblema.append(
+            ft.BoxShadow(
+                color=paleta_inicial.primary_border,
+                blur_radius=28,
+                spread_radius=2,
+            )
+        )
+    else:
+        sombra_clara = build_card_shadow(paleta_inicial)
+        if sombra_clara is not None:
+            sombras_emblema.append(sombra_clara)
+        sombras_emblema.append(
+            ft.BoxShadow(
+                color=paleta_inicial.primary_surface,
+                blur_radius=18,
+                spread_radius=1,
+            )
+        )
+
+    emblema_haltere = ft.Container(
+        width=92,
+        height=92,
+        border_radius=26,
+        bgcolor=paleta_inicial.card,
+        border=ft.Border.all(2, paleta_inicial.primary),
+        shadow=sombras_emblema,
+        alignment=ft.Alignment.CENTER,
         opacity=0.0,
-        animate_scale=ft.Animation(520, ft.AnimationCurve.EASE_OUT_EXPO),
-        animate_opacity=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
+        scale=1.35,
+        rotate=-0.35,
+        animate_opacity=ft.Animation(380, ft.AnimationCurve.EASE_OUT),
+        animate_scale=ft.Animation(520, ft.AnimationCurve.EASE_OUT_BACK),
+        animate_rotation=ft.Animation(520, ft.AnimationCurve.EASE_OUT_BACK),
+        content=ft.Icon(
+            ft.Icons.FITNESS_CENTER_ROUNDED,
+            size=46,
+            color=paleta_inicial.primary,
+        ),
+    )
+
+    bloco_emblema = ft.Container(
+        width=170,
+        height=170,
+        alignment=ft.Alignment.CENTER,
         content=ft.Stack(
+            alignment=ft.Alignment.CENTER,
             controls=[
-                ft.Container(
-                    width=24,
-                    height=24,
-                    top=0,
-                    left=0,
-                    border=ft.Border.only(
-                        top=ft.BorderSide(2.5, paleta_inicial.primary),
-                        left=ft.BorderSide(2.5, paleta_inicial.accent),
-                    ),
-                ),
-                ft.Container(
-                    width=24,
-                    height=24,
-                    top=0,
-                    right=0,
-                    border=ft.Border.only(
-                        top=ft.BorderSide(2.5, paleta_inicial.primary),
-                        right=ft.BorderSide(2.5, paleta_inicial.accent),
-                    ),
-                ),
-                ft.Container(
-                    width=24,
-                    height=24,
-                    bottom=0,
-                    left=0,
-                    border=ft.Border.only(
-                        bottom=ft.BorderSide(2.5, paleta_inicial.accent),
-                        left=ft.BorderSide(2.5, paleta_inicial.primary),
-                    ),
-                ),
-                ft.Container(
-                    width=24,
-                    height=24,
-                    bottom=0,
-                    right=0,
-                    border=ft.Border.only(
-                        bottom=ft.BorderSide(2.5, paleta_inicial.accent),
-                        right=ft.BorderSide(2.5, paleta_inicial.primary),
-                    ),
-                ),
+                halo_radial,
+                emblema_haltere,
             ],
         ),
     )
 
-    # Camada 3 - Emblema Central "P4 WORKOUT" e Feixe Laser
     bloco_logo_p4 = ft.Container(
-        scale=0.6,
+        scale=0.78,
         opacity=0.0,
-        animate_scale=ft.Animation(520, ft.AnimationCurve.EASE_OUT_BACK),
-        animate_opacity=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
+        animate_scale=ft.Animation(460, ft.AnimationCurve.EASE_OUT_BACK),
+        animate_opacity=ft.Animation(360, ft.AnimationCurve.EASE_OUT),
         content=ft.Text(
-            size=64,
+            size=58,
             weight=ft.FontWeight.W_900,
+            italic=True,
             spans=[
                 ft.TextSpan(
                     "P",
@@ -613,8 +610,8 @@ def main(page: ft.Page) -> None:
                         weight=ft.FontWeight.W_900,
                         shadow=ft.BoxShadow(
                             color=paleta_inicial.primary_border,
-                            blur_radius=24,
-                            spread_radius=2,
+                            blur_radius=18,
+                            spread_radius=1,
                         ),
                     ),
                 ),
@@ -622,77 +619,99 @@ def main(page: ft.Page) -> None:
         ),
     )
 
-    feixe_laser = ft.Container(
+    barra_workout_esq = ft.Container(
         width=0,
         height=3,
         border_radius=2,
-        gradient=ft.LinearGradient(
-            colors=[
-                paleta_inicial.primary,
-                paleta_inicial.accent,
-                paleta_inicial.primary,
-            ]
-        ),
-        shadow=ft.BoxShadow(
-            color=paleta_inicial.primary_border,
-            blur_radius=12,
-            spread_radius=1,
-        ),
-        animate_size=ft.Animation(450, ft.AnimationCurve.EASE_OUT_EXPO),
+        bgcolor=paleta_inicial.primary,
+        animate_size=ft.Animation(420, ft.AnimationCurve.EASE_OUT_EXPO),
     )
 
-    bloco_txt_workout = ft.Container(
+    barra_workout_dir = ft.Container(
+        width=0,
+        height=3,
+        border_radius=2,
+        bgcolor=paleta_inicial.primary,
+        animate_size=ft.Animation(420, ft.AnimationCurve.EASE_OUT_EXPO),
+    )
+
+    bloco_faixa_workout = ft.Container(
+        opacity=0.0,
+        animate_opacity=ft.Animation(380, ft.AnimationCurve.EASE_OUT),
+        content=ft.Row(
+            alignment=ft.MainAxisAlignment.CENTER,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=10,
+            controls=[
+                barra_workout_esq,
+                ft.Text(
+                    "WORKOUT",
+                    size=18,
+                    weight=ft.FontWeight.W_800,
+                    color=paleta_inicial.text,
+                    style=ft.TextStyle(
+                        letter_spacing=8,
+                        color=paleta_inicial.text,
+                    ),
+                ),
+                barra_workout_dir,
+            ],
+        ),
+    )
+
+    bloco_subtitulo_ptbr = ft.Container(
         opacity=0.0,
         offset=ft.Offset(0.0, 0.4),
         animate_opacity=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
         animate_offset=ft.Animation(420, ft.AnimationCurve.EASE_OUT_CUBIC),
         content=ft.Text(
-            "W O R K O U T",
-            size=18,
-            weight=ft.FontWeight.W_900,
-            color=paleta_inicial.text,
-            style=ft.TextStyle(letter_spacing=6, color=paleta_inicial.text),
+            "FORÇA  •  HIPERTROFIA  •  EVOLUÇÃO",
+            size=11,
+            weight=ft.FontWeight.W_700,
+            color=paleta_inicial.text_muted,
+            style=ft.TextStyle(
+                letter_spacing=2.5,
+                color=paleta_inicial.text_muted,
+            ),
         ),
     )
 
-    # Camada 4 - Barra de Telemetria na Base
-    preenchimento_telemetria = ft.Container(
+    preenchimento_barra_base = ft.Container(
         width=0,
-        height=2,
+        height=3,
         border_radius=2,
-        gradient=ft.LinearGradient(
-            colors=[paleta_inicial.primary, paleta_inicial.accent]
-        ),
-        animate_size=ft.Animation(950, ft.AnimationCurve.EASE_OUT_EXPO),
+        bgcolor=paleta_inicial.primary,
+        animate_size=ft.Animation(1050, ft.AnimationCurve.EASE_OUT_EXPO),
     )
 
-    painel_telemetria_base = ft.Container(
+    rodape_carregamento = ft.Container(
         bottom=36,
         left=0,
         right=0,
         opacity=0.0,
-        animate_opacity=ft.Animation(350, ft.AnimationCurve.EASE_OUT),
+        animate_opacity=ft.Animation(340, ft.AnimationCurve.EASE_OUT),
         content=ft.Column(
             tight=True,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=8,
             controls=[
                 ft.Text(
-                    "INITIALIZING PERFORMANCE ENGINE...",
+                    "PREPARANDO SEUS TREINOS...",
                     size=10,
-                    weight=ft.FontWeight.BOLD,
+                    weight=ft.FontWeight.W_600,
                     color=paleta_inicial.text_muted,
                     style=ft.TextStyle(
-                        letter_spacing=2, color=paleta_inicial.text_muted
+                        letter_spacing=2,
+                        color=paleta_inicial.text_muted,
                     ),
                 ),
                 ft.Container(
-                    width=160,
-                    height=2,
-                    bgcolor=paleta_inicial.border,
+                    width=150,
+                    height=3,
+                    bgcolor=paleta_inicial.surface,
                     border_radius=2,
                     alignment=ft.Alignment.CENTER_LEFT,
-                    content=preenchimento_telemetria,
+                    content=preenchimento_barra_base,
                 ),
             ],
         ),
@@ -703,36 +722,28 @@ def main(page: ft.Page) -> None:
         bgcolor=paleta_inicial.bg,
         scale=1.0,
         opacity=1.0,
-        animate_scale=ft.Animation(300, ft.AnimationCurve.EASE_IN_BACK),
-        animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_IN),
+        animate_scale=ft.Animation(280, ft.AnimationCurve.EASE_IN),
+        animate_opacity=ft.Animation(280, ft.AnimationCurve.EASE_IN),
         content=ft.Stack(
             expand=True,
             controls=[
                 ft.Container(
                     expand=True,
                     alignment=ft.Alignment.CENTER,
-                    content=halo_radial,
-                ),
-                ft.Container(
-                    expand=True,
-                    alignment=ft.Alignment.CENTER,
-                    content=quadro_hud,
-                ),
-                ft.Container(
-                    expand=True,
-                    alignment=ft.Alignment.CENTER,
                     content=ft.Column(
                         tight=True,
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=10,
+                        spacing=8,
                         controls=[
+                            bloco_emblema,
                             bloco_logo_p4,
-                            feixe_laser,
-                            bloco_txt_workout,
+                            bloco_faixa_workout,
+                            ft.Container(height=2),
+                            bloco_subtitulo_ptbr,
                         ],
                     ),
                 ),
-                painel_telemetria_base,
+                rodape_carregamento,
             ],
         ),
     )
@@ -745,26 +756,29 @@ def main(page: ft.Page) -> None:
         await asyncio.sleep(0.05)
         halo_radial.scale = 1.0
         halo_radial.opacity = 1.0
-        quadro_hud.scale = 1.0
-        quadro_hud.opacity = 1.0
+        emblema_haltere.opacity = 1.0
+        emblema_haltere.scale = 1.0
+        emblema_haltere.rotate = 0.0
         bloco_logo_p4.scale = 1.0
         bloco_logo_p4.opacity = 1.0
-        painel_telemetria_base.opacity = 1.0
+        rodape_carregamento.opacity = 1.0
         page.update()
 
-        await asyncio.sleep(0.30)
-        feixe_laser.width = 210
-        bloco_txt_workout.opacity = 1.0
-        bloco_txt_workout.offset = ft.Offset(0.0, 0.0)
-        preenchimento_telemetria.width = 160
+        await asyncio.sleep(0.28)
+        bloco_faixa_workout.opacity = 1.0
+        barra_workout_esq.width = 42
+        barra_workout_dir.width = 42
+        bloco_subtitulo_ptbr.opacity = 1.0
+        bloco_subtitulo_ptbr.offset = ft.Offset(0.0, 0.0)
+        preenchimento_barra_base.width = 150
         page.update()
 
-        await asyncio.sleep(1.20)
-        tela_intro.scale = 1.15
+        await asyncio.sleep(1.17)
+        tela_intro.scale = 1.06
         tela_intro.opacity = 0.0
         page.update()
 
-        await asyncio.sleep(0.30)
+        await asyncio.sleep(0.28)
         intro_concluida = True
         _montar_aba(0)
         raiz_safe_area.content = conteudo_principal
