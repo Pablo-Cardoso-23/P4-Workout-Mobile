@@ -10,6 +10,7 @@ from models.nutrition_models import (
     RegistroDiarioNutri,
     SuplementoEstoque,
 )
+from services.coach_service import obter_panorama_estoque_suplementos
 from services.nutrition_service import (
     TIPOS_MACRO_VALIDOS,
     adicionar_agua,
@@ -610,6 +611,7 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
         proteina_ingerida: float = dados_dia["proteina_ingerida_g"]
         meta: MetaNutricional = dados_dia["meta"]
         estoque_lista = listar_estoque_suplementos()
+        panorama_estoque = obter_panorama_estoque_suplementos()
         lojas_cadastradas = listar_lojas_suplementos()
 
         dd_sup_loja.options = [
@@ -1158,6 +1160,113 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
                                 ),
                                 on_click=salvar_novo_suplemento,
                             ),
+                        ],
+                    ),
+                )
+            )
+
+        if panorama_estoque:
+            itens_panorama: list[ft.Control] = []
+            for p_item in panorama_estoque:
+                status_est = str(p_item.get("status_estoque") or "Estavel")
+                if status_est == "Critico":
+                    cor_status = pal.danger
+                    bg_chip = "#26EF4444"
+                elif status_est == "Atencao":
+                    cor_status = pal.warning
+                    bg_chip = "#26F59E0B"
+                else:
+                    cor_status = pal.success
+                    bg_chip = "#2622C55E"
+
+                perc_val = float(p_item.get("percentual_restante") or 0.0)
+                prop_pan = min(1.0, max(0.0, perc_val / 100.0))
+                doses_pan = int(p_item.get("doses_restantes") or 0)
+                dias_pan = int(p_item.get("dias_autonomia") or 0)
+                data_fim_pan = p_item.get("data_prevista_termino")
+                texto_fim_pan = (
+                    f"Fim: {data_fim_pan}" if data_fim_pan else "Repor agora"
+                )
+
+                itens_panorama.append(
+                    ft.Column(
+                        spacing=4,
+                        controls=[
+                            ft.Row(
+                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                spacing=8,
+                                controls=[
+                                    ft.Text(
+                                        str(p_item.get("nome") or ""),
+                                        size=13,
+                                        weight=ft.FontWeight.BOLD,
+                                        color=pal.text,
+                                        max_lines=1,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                        expand=True,
+                                    ),
+                                    ft.Container(
+                                        bgcolor=bg_chip,
+                                        padding=ft.Padding.symmetric(
+                                            horizontal=8, vertical=2
+                                        ),
+                                        border_radius=6,
+                                        content=ft.Text(
+                                            status_est,
+                                            size=10,
+                                            weight=ft.FontWeight.BOLD,
+                                            color=cor_status,
+                                        ),
+                                    ),
+                                ],
+                            ),
+                            ft.ProgressBar(
+                                value=prop_pan,
+                                color=cor_status,
+                                bgcolor=pal.surface,
+                                bar_height=7,
+                                border_radius=ft.BorderRadius.all(6),
+                            ),
+                            ft.Text(
+                                f"{perc_val:.0f}% • {doses_pan} doses • ~{dias_pan} dias • {texto_fim_pan}",
+                                size=11,
+                                color=pal.text_muted,
+                            ),
+                        ],
+                    )
+                )
+
+            controles.append(
+                ft.Container(
+                    bgcolor=pal.card,
+                    border=ft.Border.all(1, pal.border),
+                    shadow=build_card_shadow(pal),
+                    border_radius=12,
+                    padding=14,
+                    content=ft.Column(
+                        spacing=10,
+                        controls=[
+                            ft.Row(
+                                spacing=6,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                controls=[
+                                    ft.Icon(
+                                        ft.Icons.INVENTORY_2_OUTLINED,
+                                        color=pal.primary,
+                                        size=18,
+                                    ),
+                                    ft.Text(
+                                        "Panorama de Estoque",
+                                        size=14,
+                                        weight=ft.FontWeight.BOLD,
+                                        color=pal.text,
+                                        expand=True,
+                                    ),
+                                ],
+                            ),
+                            ft.Divider(height=1, color=pal.border),
+                            *itens_panorama,
                         ],
                     ),
                 )

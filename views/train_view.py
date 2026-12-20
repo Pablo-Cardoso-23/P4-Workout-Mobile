@@ -7,6 +7,7 @@ from typing import Any
 import flet as ft
 
 from models.workout_models import Ficha
+from services.coach_service import sugerir_progressao_exercicio
 from services.workout_service import (
     atualizar_nota_exercicio,
     excluir_sessao,
@@ -1165,6 +1166,64 @@ def build_train_view(page: ft.Page) -> ft.Control:
                 item.exercicio
             )
 
+            prog_ex = sugerir_progressao_exercicio(item.exercicio.id)
+            status_prog = str(prog_ex.get("status") or "")
+            resumo_prog = str(prog_ex.get("resumo_curto") or "")
+            controles_meta_prog: list[ft.Control] = []
+            if status_prog == "Subir Carga" and resumo_prog:
+                controles_meta_prog.append(
+                    ft.Container(
+                        bgcolor=pal.primary_surface,
+                        border=ft.Border.all(1, pal.primary_border),
+                        border_radius=8,
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                        content=ft.Row(
+                            spacing=6,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.TRENDING_UP_ROUNDED,
+                                    size=14,
+                                    color=pal.primary,
+                                ),
+                                ft.Text(
+                                    resumo_prog,
+                                    size=11,
+                                    weight=ft.FontWeight.W_600,
+                                    color=pal.primary,
+                                    expand=True,
+                                ),
+                            ],
+                        ),
+                    )
+                )
+            elif status_prog == "Manter Carga" and resumo_prog:
+                controles_meta_prog.append(
+                    ft.Container(
+                        bgcolor=pal.surface,
+                        border=ft.Border.all(1, pal.border),
+                        border_radius=8,
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                        content=ft.Row(
+                            spacing=6,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.BALANCE_ROUNDED,
+                                    size=14,
+                                    color=pal.text_muted,
+                                ),
+                                ft.Text(
+                                    resumo_prog,
+                                    size=11,
+                                    color=pal.text_muted,
+                                    expand=True,
+                                ),
+                            ],
+                        ),
+                    )
+                )
+
             blocos_exercicios.append(
                 ft.Container(
                     bgcolor=pal.card,
@@ -1213,6 +1272,7 @@ def build_train_view(page: ft.Page) -> ft.Control:
                                     ),
                                 ],
                             ),
+                            *controles_meta_prog,
                             banner_nota_ex,
                             ft.Divider(height=1, color=pal.border),
                             ft.Column(spacing=6, controls=linhas_series),
