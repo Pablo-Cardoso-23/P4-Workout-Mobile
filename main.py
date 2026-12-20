@@ -15,6 +15,10 @@ from core.theme import (
 )
 from models.config_models import get_config, set_config
 from services.backup_service import exportar_backup_json, importar_backup_json
+from services.streak_service import (
+    definir_meta_semanal_ofensiva,
+    obter_meta_semanal_ofensiva,
+)
 from views.cardio_view import build_cardio_view
 from views.coach_view import abrir_p4_coach
 from views.nutrition_view import build_nutrition_view
@@ -406,8 +410,48 @@ def main(page: ft.Page) -> None:
                 )
             )
 
+        meta_ofensiva_atual = obter_meta_semanal_ofensiva()
+        botoes_meta_ofensiva: list[tuple[int, ft.Container, ft.Text]] = []
+
+        def _selecionar_meta_ofensiva(dias_alvo: int) -> None:
+            definir_meta_semanal_ofensiva(dias_alvo)
+            for num_d, cont_d, txt_d in botoes_meta_ofensiva:
+                ativo_d = num_d == dias_alvo
+                cont_d.bgcolor = pal.primary if ativo_d else pal.surface
+                cont_d.border = None if ativo_d else ft.Border.all(1, pal.border)
+                txt_d.color = pal.on_primary if ativo_d else pal.text
+                txt_d.weight = (
+                    ft.FontWeight.BOLD if ativo_d else ft.FontWeight.W_500
+                )
+            if aba_atual == 0 and intro_concluida:
+                _montar_aba(0)
+            page.update()
+
+        for dia_num in range(1, 8):
+            ativo_meta = dia_num == meta_ofensiva_atual
+            txt_num = ft.Text(
+                str(dia_num),
+                size=13,
+                weight=ft.FontWeight.BOLD if ativo_meta else ft.FontWeight.W_500,
+                color=pal.on_primary if ativo_meta else pal.text,
+            )
+            cont_num = ft.Container(
+                expand=True,
+                height=38,
+                border_radius=10,
+                alignment=ft.Alignment.CENTER,
+                bgcolor=pal.primary if ativo_meta else pal.surface,
+                border=None if ativo_meta else ft.Border.all(1, pal.border),
+                ink=True,
+                animate=ft.Animation(180, ft.AnimationCurve.EASE_OUT),
+                on_click=lambda _, d_val=dia_num: _selecionar_meta_ofensiva(d_val),
+                content=txt_num,
+            )
+            botoes_meta_ofensiva.append((dia_num, cont_num, txt_num))
+
         sheet_aparencia = ft.BottomSheet(
             bgcolor=pal.card,
+            scrollable=True,
             shape=ft.RoundedRectangleBorder(
                 radius=ft.BorderRadius.only(top_left=24, top_right=24)
             ),
@@ -458,6 +502,28 @@ def main(page: ft.Page) -> None:
                         ft.Row(
                             spacing=10,
                             controls=cards_opcoes,
+                        ),
+                        ft.Divider(height=1, color=pal.border),
+                        ft.Column(
+                            spacing=8,
+                            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                            controls=[
+                                ft.Text(
+                                    "Meta Semanal de Ofensiva",
+                                    size=15,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=pal.text,
+                                ),
+                                ft.Row(
+                                    spacing=6,
+                                    controls=[c for _, c, _ in botoes_meta_ofensiva],
+                                ),
+                                ft.Text(
+                                    "Folgas e reposicoes de feriados na mesma semana preservam sua sequencia.",
+                                    size=11,
+                                    color=pal.text_muted,
+                                ),
+                            ],
                         ),
                         ft.Divider(height=1, color=pal.border),
                         ft.Column(
