@@ -1,6 +1,6 @@
 [project]
 name = "p4-workout"
-version = "1.0.0"
+version = "2.0.0"
 description = "P4 Workout - Treino, Cardio e Nutricao Offline"
 readme = "README.md"
 requires-python = ">=3.10"
