@@ -15,6 +15,20 @@ MODALIDADES_CARDIO = [
     "Elíptico",
     "Caminhada",
     "HIIT",
+    "Bicicleta Indoor (Moderada)",
+    "Spinning / Bicicleta Indoor (Intensa)",
+    "Air Bike / Assault Bike",
+    "Ciclismo ao Ar Livre",
+    "Simulador de Escada (StairMaster)",
+    "Elíptico / Transport",
+    "Remo Ergômetro",
+    "Caminhada Inclinada (Esteira)",
+    "Corrida na Esteira",
+    "Corrida de Rua",
+    "Pular Corda",
+    "HIIT / Circuito Funcional",
+    "Natação",
+    "Esportes Coletivos (Basquete / Futebol)",
 ]
 
 TABELA_METS: dict[str, float] = {
@@ -25,6 +39,20 @@ TABELA_METS: dict[str, float] = {
     "Elíptico": 7.0,
     "Caminhada": 4.3,
     "HIIT": 10.5,
+    "Bicicleta Indoor (Moderada)": 7.0,
+    "Spinning / Bicicleta Indoor (Intensa)": 8.8,
+    "Air Bike / Assault Bike": 10.5,
+    "Ciclismo ao Ar Livre": 7.5,
+    "Simulador de Escada (StairMaster)": 9.0,
+    "Elíptico / Transport": 5.5,
+    "Remo Ergômetro": 7.2,
+    "Caminhada Inclinada (Esteira)": 6.0,
+    "Corrida na Esteira": 8.5,
+    "Corrida de Rua": 9.5,
+    "Pular Corda": 10.0,
+    "HIIT / Circuito Funcional": 9.0,
+    "Natação": 8.0,
+    "Esportes Coletivos (Basquete / Futebol)": 7.5,
 }
 
 
@@ -69,9 +97,15 @@ def calcular_metricas_cardio(
         pace_str = None
 
     met_base = TABELA_METS.get(modalidade, 8.0)
-    if modalidade in {"Corrida Rua", "Esteira"} and velocidade_kmh >= 12.0:
+    modalidades_corrida = {
+        "Corrida Rua",
+        "Esteira",
+        "Corrida na Esteira",
+        "Corrida de Rua",
+    }
+    if modalidade in modalidades_corrida and velocidade_kmh >= 12.0:
         met_base = 11.5
-    elif modalidade in {"Corrida Rua", "Esteira"} and 0.0 < velocidade_kmh < 8.0:
+    elif modalidade in modalidades_corrida and 0.0 < velocidade_kmh < 8.0:
         met_base = 7.5
 
     calorias = max(1, int(round(met_base * float(peso_usuario_kg) * horas)))

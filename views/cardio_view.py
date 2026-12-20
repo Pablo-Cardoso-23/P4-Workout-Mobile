@@ -1,5 +1,6 @@
 import asyncio
 from typing import Any
+import unicodedata
 
 import flet as ft
 
@@ -28,7 +29,26 @@ ICONES_MODALIDADE: dict[str, ft.IconData] = {
     "Elíptico": ft.Icons.FITNESS_CENTER_ROUNDED,
     "Caminhada": ft.Icons.DIRECTIONS_WALK_ROUNDED,
     "HIIT": ft.Icons.BOLT_ROUNDED,
+    "Bicicleta Indoor (Moderada)": ft.Icons.PEDAL_BIKE_ROUNDED,
+    "Spinning / Bicicleta Indoor (Intensa)": ft.Icons.PEDAL_BIKE_ROUNDED,
+    "Air Bike / Assault Bike": ft.Icons.DIRECTIONS_BIKE_ROUNDED,
+    "Ciclismo ao Ar Livre": ft.Icons.DIRECTIONS_BIKE_ROUNDED,
+    "Simulador de Escada (StairMaster)": ft.Icons.STAIRS_ROUNDED,
+    "Elíptico / Transport": ft.Icons.FITNESS_CENTER_ROUNDED,
+    "Remo Ergômetro": ft.Icons.ROWING_ROUNDED,
+    "Caminhada Inclinada (Esteira)": ft.Icons.DIRECTIONS_WALK_ROUNDED,
+    "Corrida na Esteira": ft.Icons.DIRECTIONS_RUN_ROUNDED,
+    "Corrida de Rua": ft.Icons.DIRECTIONS_RUN_ROUNDED,
+    "Pular Corda": ft.Icons.FITNESS_CENTER_ROUNDED,
+    "HIIT / Circuito Funcional": ft.Icons.BOLT_ROUNDED,
+    "Natação": ft.Icons.POOL_ROUNDED,
+    "Esportes Coletivos (Basquete / Futebol)": ft.Icons.SPORTS_BASKETBALL_ROUNDED,
 }
+
+
+def _normalizar_busca(texto: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", texto or "")
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch)).strip().lower()
 
 
 def build_cardio_view(page: ft.Page) -> ft.Control:
@@ -146,7 +166,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             page.update()
 
         def _popular_modalidades(termo_busca: str = "") -> None:
-            termo = termo_busca.strip().lower()
+            termo = _normalizar_busca(termo_busca)
             atual_sel = (
                 modalidade_vivo_selecionada
                 if modo == "vivo"
@@ -155,7 +175,7 @@ def build_cardio_view(page: ft.Page) -> ft.Control:
             itens_lv: list[ft.Control] = []
             for mod in MODALIDADES_CARDIO:
                 met_v = TABELA_METS.get(mod, 8.0)
-                if not termo or termo in mod.lower():
+                if not termo or termo in _normalizar_busca(mod):
                     selecionado = mod == atual_sel
                     icone_m = ICONES_MODALIDADE.get(
                         mod, ft.Icons.DIRECTIONS_RUN_ROUNDED
