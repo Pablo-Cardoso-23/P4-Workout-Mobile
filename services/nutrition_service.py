@@ -1,10 +1,12 @@
 from datetime import date
+import re
 from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from core.database import get_db_session
+from core.security import validar_url_externa_segura
 from models.nutrition_models import (
     CheckItemDiario,
     ItemChecklistNutri,
@@ -18,12 +20,13 @@ TIPOS_MACRO_VALIDOS = ["Proteína", "Carboidrato", "Gordura", "Calorias"]
 
 
 def _normalizar_url(url_bruta: str) -> str:
-    limpa = url_bruta.strip()
+    limpa = (url_bruta or "").strip()
     if not limpa:
         raise ValueError("Informe o link (URL) da loja.")
-    if not (limpa.startswith("http://") or limpa.startswith("https://")):
-        return f"https://{limpa}"
-    return limpa
+    # Adiciona https:// apenas quando o usuario digita um dominio puro sem esquema
+    if "://" not in limpa and not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", limpa):
+        limpa = f"https://{limpa}"
+    return validar_url_externa_segura(limpa)
 
 
 def listar_lojas_suplementos() -> list[LojaSuplemento]:

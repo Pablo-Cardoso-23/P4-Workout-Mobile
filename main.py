@@ -5,6 +5,7 @@ from typing import Any
 
 import flet as ft
 
+from core.security import MAX_BACKUP_BYTES
 from core.seed import init_db
 from core.theme import (
     DARK_PALETTE,
@@ -323,11 +324,31 @@ def main(page: ft.Page) -> None:
                 _notificar("Restauracao cancelada.")
                 return
             arquivo = arquivos[0]
+            tamanho_informado = getattr(arquivo, "size", None)
+            if isinstance(tamanho_informado, int) and tamanho_informado > MAX_BACKUP_BYTES:
+                _notificar(
+                    "O arquivo selecionado excede o limite maximo de 10 MB.",
+                    erro=True,
+                )
+                return
             bruto: bytes | None = getattr(arquivo, "bytes", None)
             if bruto is None and getattr(arquivo, "path", None):
-                bruto = Path(str(arquivo.path)).read_bytes()
+                caminho_arq = Path(str(arquivo.path))
+                if caminho_arq.stat().st_size > MAX_BACKUP_BYTES:
+                    _notificar(
+                        "O arquivo selecionado excede o limite maximo de 10 MB.",
+                        erro=True,
+                    )
+                    return
+                bruto = caminho_arq.read_bytes()
             if bruto is None:
                 _notificar("Nao foi possivel ler o arquivo selecionado.", erro=True)
+                return
+            if len(bruto) > MAX_BACKUP_BYTES:
+                _notificar(
+                    "O arquivo selecionado excede o limite maximo de 10 MB.",
+                    erro=True,
+                )
                 return
             conteudo_json = bruto.decode("utf-8")
             nome_arq = str(getattr(arquivo, "name", "backup.json") or "backup.json")

@@ -275,6 +275,7 @@ def test_backup_rollback_atomico_em_erros() -> None:
 
     # 3. Violacao de chave estrangeira -> deve fazer rollback completo
     backup_fk_invalida = dict(backup_valido)
+    backup_fk_invalida.pop("checksum_sha256", None)
     backup_fk_invalida["tables"] = {k: list(v) for k, v in backup_valido["tables"].items()}
     backup_fk_invalida["tables"]["series_executadas"].append(
         {

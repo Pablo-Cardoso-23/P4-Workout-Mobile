@@ -31,6 +31,11 @@ from services.nutrition_service import (
     reabastecer_suplemento,
     registrar_dose_creatina,
 )
+from core.security import (
+    eh_dominio_oficial_suplemento,
+    extrair_dominio_url,
+    validar_url_externa_segura,
+)
 from core.theme import (
     build_card_shadow,
     build_input_border,
@@ -78,23 +83,13 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
 
     url_launcher = ft.UrlLauncher()
 
-    def abrir_url_loja(url: str) -> None:
-        """Garante prefixo https:// e abre a URL via UrlLauncher assíncrono do Flet 1.1.2 com fallback webbrowser."""
-        url_limpa = (url or "").strip()
-        if not url_limpa:
-            notificar("URL da loja inválida.", erro=True)
-            return
-        if not (
-            url_limpa.startswith("http://") or url_limpa.startswith("https://")
-        ):
-            url_limpa = f"https://{url_limpa}"
-
+    def _disparar_abertura_externa(url_segura: str) -> None:
         async def _disparar_url() -> None:
             try:
-                await url_launcher.launch_url(url_limpa)
+                await url_launcher.launch_url(url_segura)
             except Exception:
                 try:
-                    webbrowser.open(url_limpa)
+                    webbrowser.open(url_segura)
                 except Exception as exc:
                     notificar(f"Erro ao abrir link: {exc}", erro=True)
 
@@ -102,12 +97,65 @@ def build_nutrition_view(page: ft.Page) -> ft.Control:
             if hasattr(page, "run_task"):
                 page.run_task(_disparar_url)
             else:
-                webbrowser.open(url_limpa)
+                webbrowser.open(url_segura)
         except Exception:
             try:
-                webbrowser.open(url_limpa)
+                webbrowser.open(url_segura)
             except Exception as exc:
-                notificar(f"Não foi possível abrir o site: {exc}", erro=True)
+                notificar(f"Nao foi possivel abrir o site: {exc}", erro=True)
+
+    def abrir_url_loja(url: str, confirmado: bool = False) -> None:
+        """Valida URL https:// segura e pede confirmacao explicita para dominios fora da allowlist."""
+        try:
+            url_segura = validar_url_externa_segura(url)
+        except ValueError as exc:
+            notificar(f"Link bloqueado: {exc}", erro=True)
+            return
+
+        if not confirmado and not eh_dominio_oficial_suplemento(url_segura):
+            dominio_destino = extrair_dominio_url(url_segura)
+
+            def _confirmar_dominio(_: Any = None) -> None:
+                try:
+                    page.pop_dialog()
+                except Exception:
+                    pass
+                _disparar_abertura_externa(url_segura)
+
+            dlg_confirmar_link = ft.AlertDialog(
+                bgcolor=pal.card,
+                shape=ft.RoundedRectangleBorder(
+                    radius=14,
+                    side=ft.BorderSide(width=1, color=pal.primary_border),
+                ),
+                title=ft.Text(
+                    "Abrir Link Externo?",
+                    size=16,
+                    weight=ft.FontWeight.BOLD,
+                    color=pal.text,
+                ),
+                content=ft.Text(
+                    f"Voce esta prestes a abrir: {dominio_destino} no navegador externo. Deseja continuar?",
+                    size=13,
+                    color=pal.text_muted,
+                ),
+                actions=[
+                    ft.TextButton(
+                        content="Cancelar",
+                        on_click=lambda _: page.pop_dialog(),
+                    ),
+                    ft.FilledButton(
+                        content="Continuar",
+                        bgcolor=pal.primary,
+                        color=pal.on_primary,
+                        on_click=_confirmar_dominio,
+                    ),
+                ],
+            )
+            page.show_dialog(dlg_confirmar_link)
+            return
+
+        _disparar_abertura_externa(url_segura)
 
     def criar_handler_abrir_url(url_destino: str) -> Callable[[Any], None]:
         """Evita closures em loops for capturando url_destino no escopo dedicado."""
