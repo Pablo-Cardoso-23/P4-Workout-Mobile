@@ -22,6 +22,7 @@ from services.analytics_service import (
     obter_historico_biometria,
     obter_volume_semanal_por_musculo,
 )
+from services.streak_service import calcular_ofensiva
 
 SUGESTOES_PADRAO: list[str] = [
     "Estoque de suplementos",
@@ -767,6 +768,50 @@ def _responder_progressao_exercicio(exercicio_id: int) -> dict[str, Any]:
     }
 
 
+def _responder_ofensiva() -> dict[str, Any]:
+    dados = calcular_ofensiva()
+    ofensiva_dias = int(dados["ofensiva_dias"])
+    maior_ofensiva = int(dados["maior_ofensiva_dias"])
+    titulo_atual = str(dados["titulo_atual"])
+    proximo_titulo = dados["proximo_titulo"]
+    dias_para_proximo = int(dados["dias_para_proximo"])
+    treinos_semana = int(dados["treinos_semana_atual"])
+    meta_semanal = int(dados["meta_semanal"])
+    faltam_semana = int(dados["faltam_semana_atual"])
+
+    linhas = [
+        f"Ofensiva atual: {ofensiva_dias} dia(s) de treino acumulados (Titulo: {titulo_atual}).",
+        f"Maior ofensiva historica: {maior_ofensiva} dia(s).",
+    ]
+    if dados["meta_semana_cumprida"]:
+        linhas.append(
+            f"Semana atual protegida: {treinos_semana}/{meta_semanal} dias concluidos."
+        )
+    else:
+        linhas.append(
+            f"Semana atual: {treinos_semana}/{meta_semanal} dias. "
+            f"Falta(m) {faltam_semana} dia(s) nesta semana para proteger a sequencia."
+        )
+
+    if proximo_titulo is not None:
+        linhas.append(
+            f"Proximo titulo: {proximo_titulo} (faltam {dias_para_proximo} dia(s) de treino)."
+        )
+    else:
+        linhas.append("Nivel maximo atingido: Lenda P4.")
+
+    return {
+        "intencao": "ofensiva",
+        "titulo": f"Ofensiva - {titulo_atual}",
+        "resposta": "\n".join(linhas),
+        "sugestoes": [
+            "Volume semanal",
+            "Resumo da semana",
+            "Estoque de suplementos",
+        ],
+    }
+
+
 def _responder_ajuda() -> dict[str, Any]:
     linhas = [
         "Sou o P4 Coach Offline. Posso analisar seus dados locais instantaneamente:",
@@ -822,6 +867,18 @@ def responder_coach_local(mensagem: str) -> dict[str, Any]:
     )
     if tem_palavra_anilha or tem_padrao_barra_peso:
         return _responder_calculadora_anilhas(texto_norm)
+
+    # 2B. Ofensiva / Sequencia / Titulo de Honra
+    gatilhos_ofensiva = (
+        "ofensiva",
+        "sequencia",
+        "streak",
+        "meu titulo",
+        "titulo de honra",
+        "meta semanal",
+    )
+    if any(g in texto_norm for g in gatilhos_ofensiva):
+        return _responder_ofensiva()
 
     # 3. Volume Semanal por Grupo Muscular
     gatilhos_volume = (
